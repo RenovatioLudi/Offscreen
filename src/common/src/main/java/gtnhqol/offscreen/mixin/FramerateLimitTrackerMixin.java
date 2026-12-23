@@ -18,7 +18,8 @@ public abstract class FramerateLimitTrackerMixin {
     private void offscreen$keepDrawing(CallbackInfoReturnable<FramerateLimitTracker.FramerateThrottleReason> cir) {
         if (cir.getReturnValue() == FramerateLimitTracker.FramerateThrottleReason.WINDOW_ICONIFIED
                 && Windows.anyShown()) {
-            cir.setReturnValue(FramerateLimitTracker.FramerateThrottleReason.NONE);
+            // The menu limit of 60: nothing of the game's window is shown, so vsync cannot hold the loop back.
+            cir.setReturnValue(FramerateLimitTracker.FramerateThrottleReason.OUT_OF_LEVEL_MENU);
         }
     }
 }

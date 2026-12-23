@@ -27,6 +27,7 @@
     "SoundManagerMixin",
     "FramerateLimitTrackerMixin",
     "SlotWidgetMixin",
+    "DestroySlotMixin",
     "VideoModeMixin",
     "MinecraftAccessor",
     "MinecraftMixin",

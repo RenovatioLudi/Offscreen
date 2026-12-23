@@ -18,6 +18,7 @@
     "GameModeMixin",
     "LocalPlayerMixin",
     "SoundManagerMixin",
+    "LevelRendererMixin",
     "VideoModeMixin",
     "MinecraftAccessor",
     "MinecraftMixin",

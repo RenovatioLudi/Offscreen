@@ -22,3 +22,5 @@ common/src/main/java/gtnhqol/offscreen/mixin/InventoryScreenMixin.java 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/CursorMixin.java 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/FramerateLimitTrackerMixin.java 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/SlotWidgetMixin.java 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/DestroySlotMixin.java 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/LevelRendererMixin.java 1.20.1 1.21.1

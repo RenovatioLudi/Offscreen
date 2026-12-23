@@ -27,6 +27,8 @@ import net.minecraft.world.inventory.RecipeBookMenu;
 //#endif
 //#if <=26.2
 import org.lwjgl.glfw.GLFW;
+//#else
+import org.lwjgl.sdl.SDLHints;
 //#endif
 
 /** The open windows and everything that happens to them. All of it runs on the client thread. */
@@ -42,8 +44,14 @@ public final class Windows {
     private static Screen leaving;
     private static LocalPlayer lastPlayer;
     private static boolean updating;
+    //#if <=26.2
     /** The main window's "do not minimize on focus loss" setting before the first window opened; -1 when unset. */
     private static int autoIconify = -1;
+    //#else
+    private static boolean keptUp;
+    /** The "minimize on focus loss" hint before the first window opened. */
+    private static String minimizeHint;
+    //#endif
 
     private Windows() {
     }
@@ -293,15 +301,7 @@ public final class Windows {
     private static void moveOut(Screen screen) {
         HostedWindow window = create(titleOf(screen), false);
         if (window == null) return;
-        //#if <=1.21.1
-        // The creative inventory sets its own menu as the open one from the client, and here slot updates from the
-        // server would be written into its item grid for as long as it does.
-        LocalPlayer player = Game.mc().player;
-        if (screen instanceof CreativeModeInventoryScreen && player != null
-                && player.containerMenu == Game.menuOf(screen)) {
-            player.containerMenu = player.inventoryMenu;
-        }
-        //#endif
+        releaseCreativeMenu(screen);
         // Popup screens under this one go with it; closing the main screen would remove them.
         window.layers = Game.layers();
         Game.setLayers(List.of());
@@ -319,6 +319,7 @@ public final class Windows {
         if (showsClosedContainer(window.screens.top())) return;
         Screen screen = window.screens.pop();
         Game.openScreen(screen);
+        Game.refill(screen);
         if (Game.screen() != screen) {
             // A mod refused it: it stays in its window.
             if (Game.screen() != null) Game.openScreen(null);
@@ -365,6 +366,7 @@ public final class Windows {
             keepMainWindowUp(true);
             //#else
             window.window = SdlWindow.create(window.nativeTitle(), pending.width(), pending.height(), window);
+            keepMainWindowUp(true);
             //#endif
             return true;
         } catch (Exception | LinkageError e) {
@@ -384,6 +386,21 @@ public final class Windows {
         } else if (!up && autoIconify >= 0) {
             GLFW.glfwSetWindowAttrib(main, GLFW.GLFW_AUTO_ICONIFY, autoIconify);
             autoIconify = -1;
+        }
+    }
+    //#else
+    /** A fullscreen window minimizes when it loses focus, which a click into one of ours would do. 26.4 lets it. */
+    private static void keepMainWindowUp(boolean up) {
+        if (up == keptUp) return;
+        keptUp = up;
+        String hint = "SDL_VIDEO_MINIMIZE_ON_FOCUS_LOSS";
+        if (up) {
+            minimizeHint = SDLHints.SDL_GetHint(hint);
+            SDLHints.SDL_SetHint(hint, "0");
+        } else if (minimizeHint != null) {
+            SDLHints.SDL_SetHint(hint, minimizeHint);
+        } else {
+            SDLHints.SDL_ResetHint(hint);
         }
     }
     //#endif
@@ -441,9 +458,7 @@ public final class Windows {
         window.itemAtlas = null;
         // This can run inside a GLFW callback (leaving the world from a menu), where a window must not be destroyed.
         CLOSED.add(window.window);
-        //#if <=26.2
         if (OPEN.isEmpty()) keepMainWindowUp(false);
-        //#endif
     }
 
     // ---- running screens ----
@@ -464,6 +479,7 @@ public final class Windows {
         // The survival and creative inventories swap for each other when the game mode changes. Stacked, each would
         // open the other again as soon as it was closed.
         if (after != top && isInventory(top) && isInventory(after)) {
+            releaseCreativeMenu(top);
             window.screens.pop();
             window.screens.push(after);
             return;
@@ -490,13 +506,28 @@ public final class Windows {
         if (toMain && !Game.isDeathScreen(Game.screen())) Game.openScreen(after);
     }
 
+    /**
+     * The creative inventory sets its own menu as the open one from the client. Left there, server slot updates would
+     * be written into its item grid, and the survival inventory that replaces it would take no clicks.
+     */
+    private static void releaseCreativeMenu(Screen screen) {
+        LocalPlayer player = Game.mc().player;
+        if (screen instanceof CreativeModeInventoryScreen && player != null
+                && player.containerMenu == Game.menuOf(screen)) {
+            player.containerMenu = player.inventoryMenu;
+        }
+    }
+
     private static boolean isInventory(Screen screen) {
         return screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
     }
 
     /** Opens a screen in a window with the game's own call, so that it is laid out and mods hear of it. */
     static boolean show(HostedWindow window, Screen screen) {
-        HostScope.Result result = HostScope.run(window, null, () -> Game.openScreen(screen));
+        HostScope.Result result = HostScope.run(window, null, () -> {
+            Game.openScreen(screen);
+            Game.refill(screen);
+        });
         if (result.aborted() || window.destroyed) return false;
         // A listener may have put another screen in its place.
         if (result.screen() != null && result.screen() != screen) follow(window, result.screen());

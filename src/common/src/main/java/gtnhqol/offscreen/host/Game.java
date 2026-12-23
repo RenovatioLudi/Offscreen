@@ -39,6 +39,7 @@ import net.minecraft.Util;
 //#endif
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.CommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
@@ -161,7 +162,12 @@ public final class Game {
     }
 
     static boolean isDeathScreen(Screen screen) {
-        return screen instanceof DeathScreen;
+        return screen instanceof DeathScreen || screen instanceof DeathScreen.TitleConfirmScreen;
+    }
+
+    /** The command block screen is filled by a packet, not by its setup, so opening it again leaves it empty. */
+    static void refill(Screen screen) {
+        if (screen instanceof CommandBlockEditScreen command) command.updateGui();
     }
 
     /** The controls screen, waiting for the key to bind. */
