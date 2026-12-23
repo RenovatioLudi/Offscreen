@@ -38,3 +38,6 @@ A client-side quality of life mod ported from GT New Horizons, made by ${mod_aut
     versionRange="[0,)"
     ordering="AFTER"
     side="CLIENT"
+
+[[mixins]]
+config="offscreen.mixins.json"

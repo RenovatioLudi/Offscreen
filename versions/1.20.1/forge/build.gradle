@@ -33,7 +33,18 @@ legacyForge {
     }
 }
 
+// The finished jar uses Forge's names, so the mixins need a map from the names in the code.
+mixin {
+    add sourceSets.main, "${mod_id}.refmap.json"
+    config "${mod_id}.mixins.json"
+}
+
+jar {
+    manifest.attributes(MixinConfigs: "${mod_id}.mixins.json")
+}
+
 dependencies {
+    annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
 }
 
 // Fills ${...} in mods.toml from gradle.properties

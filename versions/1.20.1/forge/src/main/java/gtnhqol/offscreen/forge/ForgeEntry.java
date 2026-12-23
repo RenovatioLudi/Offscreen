@@ -6,12 +6,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.settings.KeyConflictContext;
-import net.minecraftforge.common.MinecraftForge;
-import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.eventbus.api.IEventBus;
-import net.minecraftforge.fml.ModList;
 import net.minecraftforge.fml.common.Mod;
-import net.minecraftforge.fml.event.lifecycle.FMLClientSetupEvent;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 import net.minecraftforge.fml.loading.FMLEnvironment;
 
@@ -27,14 +23,9 @@ public final class ForgeEntry {
     /** Kept in its own class so a server never loads the client classes it names. */
     private static final class Client {
         static void init(IEventBus modBus) {
-            Offscreen.hello = new KeyMapping(Offscreen.KEY_HELLO, KeyConflictContext.IN_GAME,
-                    InputConstants.Type.KEYSYM, InputConstants.KEY_H, Offscreen.CATEGORY);
-            modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(Offscreen.hello));
-            modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
-                    Offscreen.onClientStarted(ModList.get().isLoaded("notenoughitems"))));
-            MinecraftForge.EVENT_BUS.addListener((TickEvent.ClientTickEvent e) -> {
-                if (e.phase == TickEvent.Phase.END) Offscreen.onClientTick();
-            });
+            Offscreen.moveKey = new KeyMapping(Offscreen.KEY_MOVE, KeyConflictContext.GUI,
+                    InputConstants.Type.KEYSYM, InputConstants.KEY_F7, Offscreen.CATEGORY);
+            modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(Offscreen.moveKey));
         }
     }
 }

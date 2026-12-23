@@ -1,0 +1,51 @@
+package gtnhqol.offscreen.mixin;
+
+import gtnhqol.offscreen.host.HostScope;
+//#if 1.20.1
+import net.minecraft.client.gui.GuiGraphics;
+//#endif
+import net.minecraft.client.gui.screens.Screen;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.injection.At;
+//#if 1.20.1
+import org.spongepowered.asm.mixin.injection.Redirect;
+//#else
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+//#endif
+
+/**
+ * The background dim (and with it the blur, the menu background and the panorama) of the screen being drawn in a
+ * window is left out; the window has its own colour. What the screen draws itself stays.
+ */
+@Mixin(Screen.class)
+public abstract class ScreenMixin {
+
+    //#if 1.20.1
+    @Redirect(method = "renderBackground",
+            at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fillGradient(IIIIII)V"))
+    private void offscreen$noDim(GuiGraphics graphics, int x1, int y1, int x2, int y2, int top, int bottom) {
+        if (!HostScope.isDimmed((Screen) (Object) this)) graphics.fillGradient(x1, y1, x2, y2, top, bottom);
+    }
+
+    @Redirect(method = "renderBackground", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/client/gui/screens/Screen;renderDirtBackground(Lnet/minecraft/client/gui/GuiGraphics;)V"))
+    private void offscreen$noDirt(Screen screen, GuiGraphics graphics) {
+        if (!HostScope.isDimmed(screen)) screen.renderDirtBackground(graphics);
+    }
+    //#elif 1.21.1
+    @Inject(method = {"renderTransparentBackground", "renderBlurredBackground",
+            "renderMenuBackground(Lnet/minecraft/client/gui/GuiGraphics;IIII)V", "renderPanorama"},
+            at = @At("HEAD"), cancellable = true)
+    private void offscreen$noBackground(CallbackInfo ci) {
+        if (HostScope.isDimmed((Screen) (Object) this)) ci.cancel();
+    }
+    //#else
+    @Inject(method = {"extractTransparentBackground", "extractBlurredBackground",
+            "extractMenuBackground(Lnet/minecraft/client/gui/GuiGraphicsExtractor;IIII)V", "extractPanorama"},
+            at = @At("HEAD"), cancellable = true)
+    private void offscreen$noBackground(CallbackInfo ci) {
+        if (HostScope.isDimmed((Screen) (Object) this)) ci.cancel();
+    }
+    //#endif
+}

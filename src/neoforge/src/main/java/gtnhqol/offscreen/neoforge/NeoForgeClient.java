@@ -8,13 +8,9 @@ import net.minecraft.resources.Identifier;
 //#endif
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.IEventBus;
-import net.neoforged.fml.ModList;
 import net.neoforged.fml.common.Mod;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
-import net.neoforged.neoforge.client.event.ClientTickEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
-import net.neoforged.neoforge.common.NeoForge;
 
 /** The NeoForge entry point: a client-only mod (it does nothing on a dedicated server). */
 @Mod(value = Offscreen.MODID, dist = Dist.CLIENT)
@@ -29,23 +25,20 @@ public final class NeoForgeClient {
 
     public NeoForgeClient(IEventBus modBus) {
         //#if <=26.2
-        Offscreen.hello = new KeyMapping(Offscreen.KEY_HELLO, KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYSYM, InputConstants.KEY_H, CATEGORY);
+        Offscreen.moveKey = new KeyMapping(Offscreen.KEY_MOVE, KeyConflictContext.GUI,
+                InputConstants.Type.KEYSYM, InputConstants.KEY_F7, CATEGORY);
         //#else
-        Offscreen.hello = new KeyMapping(Offscreen.KEY_HELLO, KeyConflictContext.IN_GAME,
-                InputConstants.Type.KEYBOARD, InputConstants.KEY_H, CATEGORY);
+        Offscreen.moveKey = new KeyMapping(Offscreen.KEY_MOVE, KeyConflictContext.GUI,
+                InputConstants.Type.KEYBOARD, InputConstants.KEY_F7, CATEGORY);
         //#endif
 
         //#if <=1.21.1
-        modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(Offscreen.hello));
+        modBus.addListener((RegisterKeyMappingsEvent e) -> e.register(Offscreen.moveKey));
         //#else
         modBus.addListener((RegisterKeyMappingsEvent e) -> {
             e.registerCategory(CATEGORY);
-            e.register(Offscreen.hello);
+            e.register(Offscreen.moveKey);
         });
         //#endif
-        modBus.addListener((FMLClientSetupEvent e) -> e.enqueueWork(() ->
-                Offscreen.onClientStarted(ModList.get().isLoaded("notenoughitems"))));
-        NeoForge.EVENT_BUS.addListener((ClientTickEvent.Post e) -> Offscreen.onClientTick());
     }
 }

@@ -1,0 +1,119 @@
+package gtnhqol.offscreen.host;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import gtnhqol.offscreen.api.OffscreenWindow;
+import gtnhqol.offscreen.core.HeldButtons;
+import gtnhqol.offscreen.core.Pacer;
+import gtnhqol.offscreen.core.ScreenStack;
+import java.util.ArrayDeque;
+import java.util.Deque;
+import net.minecraft.client.MouseHandler;
+import net.minecraft.client.gui.screens.Screen;
+
+/**
+ * One window and what belongs to it. Events arrive from the operating system window while the game polls, and are
+ * queued; {@link Windows#frame} runs them in the window's scope.
+ */
+final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
+
+    /** RGBA behind the screen, as in the 1.7.10 mod. */
+    static final float[] DEFAULT_CLEAR = {0.08f, 0.09f, 0.11f, 1.0f};
+
+    private static int nextId = 1;
+
+    private final int id = nextId++;
+    NativeWindow window;
+    final MouseHandler mouse;
+    final ScreenStack<Screen> screens = new ScreenStack<>();
+    final Deque<Runnable> input = new ArrayDeque<>();
+    final Pacer pacer = new Pacer();
+    private final HeldButtons held = new HeldButtons();
+    /** The window fields the game sees while running as this window. */
+    final WindowState state = new WindowState();
+    RenderTarget target;
+    float[] clearColor = DEFAULT_CLEAR.clone();
+    String title;
+    Object itemAtlas;
+    int itemAtlasScale;
+    boolean closeRequested;
+    boolean moveRequested;
+    boolean destroyed;
+    private double mouseX;
+    private double mouseY;
+    private boolean mouseSeen;
+
+    HostedWindow(String title, MouseHandler mouse) {
+        this.title = title;
+        this.mouse = mouse;
+    }
+
+    @Override
+    public int id() {
+        return id;
+    }
+
+    @Override
+    public String title() {
+        return title;
+    }
+
+    @Override
+    public boolean isOpen() {
+        return !destroyed;
+    }
+
+    private void queue(Runnable action) {
+        input.add(() -> Windows.run(this, screen -> action.run()));
+    }
+
+    @Override
+    public void move(double x, double y) {
+        double dx = mouseSeen ? x - mouseX : 0;
+        double dy = mouseSeen ? y - mouseY : 0;
+        mouseX = x;
+        mouseY = y;
+        mouseSeen = true;
+        queue(() -> Game.mouseMove(mouse, x, y, dx, dy));
+    }
+
+    @Override
+    public void button(int button, int action, int mods) {
+        held.set(button, action != 0);
+        queue(() -> Game.mouseButton(mouse, button, action, mods));
+    }
+
+    @Override
+    public void scroll(double x, double y) {
+        queue(() -> Game.mouseScroll(mouse, x, y));
+    }
+
+    @Override
+    public void key(int key, int scancode, int action, int mods) {
+        if (Game.isMoveKey(key, scancode, mods)) {
+            // The screen never sees the move key, pressed, repeated or released.
+            if (action == 1) input.add(() -> moveRequested = true);
+        } else if (Game.isFullscreenKey(key, scancode, mods)) {
+            // Fullscreen is the main window's, so it must not run with this window's handle in place.
+            if (action == 1) input.add(Game::toggleFullscreen);
+        } else {
+            queue(() -> Game.key(key, scancode, action, mods));
+        }
+    }
+
+    @Override
+    public void character(int codepoint, int mods) {
+        queue(() -> Game.character(codepoint, mods));
+    }
+
+    @Override
+    public void focus(boolean focused) {
+        if (focused) return;
+        // A drag would never see its button come up.
+        for (int button : held.drain()) queue(() -> Game.mouseButton(mouse, button, 0, 0));
+    }
+
+    @Override
+    public void closeRequested() {
+        closeRequested = true;
+    }
+}

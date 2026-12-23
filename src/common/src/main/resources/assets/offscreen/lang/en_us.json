@@ -1,5 +1,5 @@
 {
-  "key.categories.offscreen": "Offscreen",
+  "key.offscreen": "Offscreen",
   "key.category.offscreen.main": "Offscreen",
-  "key.offscreen.hello": "Say hello"
+  "key.offscreen.move": "Move Screen to Window"
 }

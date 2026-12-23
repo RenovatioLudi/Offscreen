@@ -1,3 +1,15 @@
 # src files that exist only in some versions: <path or folder/> <versions>
 # 1.20.1 is Forge + Fabric: its forge/ project lives whole in versions/1.20.1/forge/.
 neoforge/ 1.21.1 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GameRendererMixin.java 1.20.1 1.21.1
+common/src/main/java/gtnhqol/offscreen/mixin/ChatMixin.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/DebugOverlayMixin.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GameRendererAccessor.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GuiRendererAccessor.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/TextInputMixin.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GuiAccessor.java 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GlDeviceAccessor.java 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/GlDeviceMixin.java 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/SdlEventMixin.java 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/host/GlfwWindow.java 1.20.1 1.21.1 26.1.2 26.2
+common/src/main/java/gtnhqol/offscreen/host/SdlWindow.java 26.3 26.4
