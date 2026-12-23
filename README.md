@@ -26,12 +26,14 @@ Press F7 in that window to bring the screen back, or close the window. You can c
 | `unfocusedFps` | 10 | 1 to 60 | frame limit of a window without focus |
 
 ## For other mods
-`gtnhqol.offscreen.api.OffscreenAPI` opens, closes and drives windows. The player inventory cannot be opened from the
-API.
+`gtnhqol.offscreen.api.OffscreenAPI` opens, closes and drives windows, and can draw a background under a window's
+screens. The player inventory cannot be opened from the API.
 
 ## Known limits
 * Text composition (IME) is not shown inside a window; the finished text arrives.
 * With NEI Rewrite installed, its search text, page and open menus are shared by all windows.
+* While a chest is open in a window, your offhand and armor can look out of date until it closes.
+* With your inventory in a window, its clicks have no effect while a chest is open in the game.
 
 ## Building
 `tools/build.sh all` builds every version. The jars to test land in `dist/dev/`. `tools/build.sh 26.2` builds one.

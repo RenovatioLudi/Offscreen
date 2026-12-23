@@ -7,6 +7,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+//#if <=1.21.1
+import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 
@@ -95,6 +100,15 @@ public final class WindowApi {
     public static void setClearColor(OffscreenWindow window, float r, float g, float b, float a) {
         HostedWindow hosted = open(window);
         if (hosted != null) hosted.clearColor = new float[] {r, g, b, a};
+    }
+
+    //#if <=1.21.1
+    public static void setBackground(OffscreenWindow window, Consumer<GuiGraphics> background) {
+    //#else
+    public static void setBackground(OffscreenWindow window, Consumer<GuiGraphicsExtractor> background) {
+    //#endif
+        HostedWindow hosted = open(window);
+        if (hosted != null) hosted.backdrop = background;
     }
 
     public static boolean runInScope(OffscreenWindow window, Consumer<Screen> action) {

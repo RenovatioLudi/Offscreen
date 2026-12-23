@@ -9,6 +9,9 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+//#if >=1.21.1
+import net.minecraft.client.gui.screens.inventory.CrafterScreen;
+//#endif
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
@@ -239,15 +242,21 @@ public final class Windows {
     static boolean showsClosedContainer(Screen screen) {
         LocalPlayer player = Game.mc().player;
         AbstractContainerMenu menu = Game.menuOf(screen);
-        // The creative inventory works without the server having its menu open.
-        return player != null && menu != null && menu != player.containerMenu && menu != player.inventoryMenu
-                && !(screen instanceof CreativeModeInventoryScreen);
+        // The server numbers its containers from 1. The creative inventory and menus that only a client has are 0.
+        return player != null && menu != null && menu.containerId > 0 && menu != player.containerMenu;
     }
 
-    /** Merchant, anvil and beacon packets name no container, so a screen with a closed one gets no input. */
+    /**
+     * Merchant, anvil and beacon packets name no container, and a crafter switches a slot off before it tells the
+     * server, so one of these with a closed container gets no input.
+     */
     static boolean sendsStalePackets(Screen screen) {
-        return (screen instanceof MerchantScreen || screen instanceof AnvilScreen || screen instanceof BeaconScreen)
-                && showsClosedContainer(screen);
+        boolean kind = screen instanceof MerchantScreen || screen instanceof AnvilScreen
+                || screen instanceof BeaconScreen;
+        //#if >=1.21.1
+        kind |= screen instanceof CrafterScreen;
+        //#endif
+        return kind && showsClosedContainer(screen);
     }
 
     /** Runs a packet handler again with each window's screen in place: the game tells only the main window's. */
@@ -262,6 +271,15 @@ public final class Windows {
     private static void moveOut(Screen screen) {
         HostedWindow window = create(titleOf(screen), false);
         if (window == null) return;
+        //#if <=1.21.1
+        // The creative inventory sets its own menu as the open one from the client, and here slot updates from the
+        // server would be written into its item grid for as long as it does.
+        LocalPlayer player = Game.mc().player;
+        if (screen instanceof CreativeModeInventoryScreen && player != null
+                && player.containerMenu == Game.menuOf(screen)) {
+            player.containerMenu = player.inventoryMenu;
+        }
+        //#endif
         // Popup screens under this one go with it; closing the main screen would remove them.
         window.layers = Game.layers();
         Game.setLayers(List.of());

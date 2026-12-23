@@ -9,7 +9,13 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
+import java.util.function.Consumer;
 import net.minecraft.client.MouseHandler;
+//#if <=1.21.1
+import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -36,6 +42,14 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
     final WindowState state = new WindowState();
     RenderTarget target;
     float[] clearColor = DEFAULT_CLEAR.clone();
+    /** Another mod's drawing behind the screens, or null. */
+    //#if <=1.21.1
+    Consumer<GuiGraphics> backdrop;
+    //#else
+    Consumer<GuiGraphicsExtractor> backdrop;
+    //#endif
+    /** Set while the window is being drawn and no screen has started to. */
+    boolean backdropDue;
     String title;
     Object itemAtlas;
     int itemAtlasScale;
@@ -133,10 +147,7 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
 
     @Override
     public void scroll(double x, double y) {
-        input.add(() -> Windows.run(this, screen -> {
-            // Scrolling over a bundle picks its item on the server, with no container number.
-            if (!Windows.showsClosedContainer(screen)) Game.mouseScroll(mouse, x, y);
-        }));
+        queue(() -> Game.mouseScroll(mouse, x, y));
     }
 
     @Override

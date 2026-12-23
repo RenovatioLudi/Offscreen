@@ -3,6 +3,11 @@ package gtnhqol.offscreen.mixin;
 import gtnhqol.offscreen.host.Windows;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
+//#if >=26.1.2
+import net.minecraft.network.protocol.game.ClientboundContainerSetSlotPacket;
+import net.minecraft.world.inventory.InventoryMenu;
+import net.minecraft.world.item.ItemStack;
+//#endif
 import net.minecraft.network.protocol.game.ClientboundAwardStatsPacket;
 import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
 import org.spongepowered.asm.mixin.Mixin;
@@ -20,6 +25,20 @@ public abstract class ClientPacketListenerMixin {
     private void offscreen$serverClose(LocalPlayer player) {
         if (!Windows.closedByServer(player)) player.clientSideCloseContainer();
     }
+
+    //#if >=26.1.2
+    /**
+     * With the creative inventory open, the game notes every container's slot in the player's own menu too. It never
+     * has a chest open behind that screen; a window can, and most chest slots are past the end of that menu, which
+     * would disconnect the player.
+     */
+    @Redirect(method = "handleContainerSetSlot", at = @At(value = "INVOKE",
+            target = "Lnet/minecraft/world/inventory/InventoryMenu;setRemoteSlot(ILnet/minecraft/world/item/ItemStack;)V"))
+    private void offscreen$ownSlots(InventoryMenu menu, int slot, ItemStack stack,
+            ClientboundContainerSetSlotPacket packet) {
+        if (packet.getContainerId() == 0) menu.setRemoteSlot(slot, stack);
+    }
+    //#endif
 
     // Statistics and ghost recipes go to the main window's screen; hosted screens get them too.
 

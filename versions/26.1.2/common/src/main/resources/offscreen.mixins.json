@@ -4,6 +4,7 @@
   "package": "gtnhqol.offscreen.mixin",
   "compatibilityLevel": "JAVA_17",
   "client": [
+    "BundleMouseActionsMixin",
     "ChatMixin",
     "DebugOverlayMixin",
     "GameRendererAccessor",

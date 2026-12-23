@@ -5,6 +5,11 @@ import java.util.List;
 import java.util.function.Consumer;
 import java.util.function.Predicate;
 import java.util.function.Supplier;
+//#if <=1.21.1
+import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -118,6 +123,18 @@ public final class OffscreenAPI {
     public static void setClearColor(OffscreenWindow window, int argb) {
         setClearColor(window, (argb >> 16 & 0xFF) / 255f, (argb >> 8 & 0xFF) / 255f, (argb & 0xFF) / 255f,
                 (argb >>> 24) / 255f);
+    }
+
+    /**
+     * Draws behind the window's screens, over the clear colour, every time the window is drawn. Null removes it.
+     * Coordinates are the window's own GUI coordinates.
+     */
+    //#if <=1.21.1
+    public static void setBackground(OffscreenWindow window, Consumer<GuiGraphics> background) {
+    //#else
+    public static void setBackground(OffscreenWindow window, Consumer<GuiGraphicsExtractor> background) {
+    //#endif
+        WindowApi.setBackground(window, background);
     }
 
     /**

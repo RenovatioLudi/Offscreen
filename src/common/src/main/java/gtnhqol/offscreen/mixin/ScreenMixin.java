@@ -1,25 +1,46 @@
 package gtnhqol.offscreen.mixin;
 
 import gtnhqol.offscreen.host.HostScope;
-//#if 1.20.1
+//#if <=1.21.1
 import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
 //#endif
 import net.minecraft.client.gui.screens.Screen;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
 //#if 1.20.1
 import org.spongepowered.asm.mixin.injection.Redirect;
-//#else
-import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 //#endif
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
  * The background dim (and with it the blur, the menu background and the panorama) of the screen being drawn in a
- * window is left out; the window has its own colour. What the screen draws itself stays.
+ * window is left out; the window has its own colour. What the screen draws itself stays. A background another mod
+ * set on the window is drawn first.
  */
 @Mixin(Screen.class)
 public abstract class ScreenMixin {
+
+    //#if <=1.21.1
+    @Inject(method = "renderWithTooltip", at = @At("HEAD"))
+    private void offscreen$backdrop(GuiGraphics graphics, int mouseX, int mouseY, float partialTick,
+            CallbackInfo ci) {
+        HostScope.drawBackdrop(graphics);
+    }
+    //#elif 26.4
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
+    private void offscreen$backdrop(GuiGraphicsExtractor graphics, CallbackInfo ci) {
+        HostScope.drawBackdrop(graphics);
+    }
+    //#else
+    @Inject(method = "extractRenderStateWithTooltipAndSubtitles", at = @At("HEAD"))
+    private void offscreen$backdrop(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick,
+            CallbackInfo ci) {
+        HostScope.drawBackdrop(graphics);
+    }
+    //#endif
 
     //#if 1.20.1
     @Redirect(method = "renderBackground",

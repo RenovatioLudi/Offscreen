@@ -16,10 +16,14 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(MultiPlayerGameMode.class)
 public abstract class GameModeMixin {
 
-    //#if <=1.21.1
+    //#if 1.20.1
     @Inject(method = {"handleInventoryMouseClick", "handleInventoryButtonClick", "handlePlaceRecipe"},
+    //#elif 1.21.1
+    @Inject(method = {"handleInventoryMouseClick", "handleInventoryButtonClick", "handlePlaceRecipe",
+            "handleSlotStateChanged"},
     //#else
-    @Inject(method = {"handleContainerInput", "handleInventoryButtonClick", "handlePlaceRecipe"},
+    @Inject(method = {"handleContainerInput", "handleInventoryButtonClick", "handlePlaceRecipe",
+            "handleSlotStateChanged"},
     //#endif
             at = @At("HEAD"), cancellable = true)
     private void offscreen$closed(CallbackInfo ci) {

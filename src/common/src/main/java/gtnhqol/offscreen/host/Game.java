@@ -409,6 +409,7 @@ public final class Game {
         //#endif
         boolean drawn = false;
         try {
+            window.backdropDue = true;
             float[] color = window.background();
             //#if <=1.21.1
             window.target.setClearColor(color[0], color[1], color[2], color[3]);
@@ -437,6 +438,7 @@ public final class Game {
             //#endif
             drawn = true;
         } finally {
+            window.backdropDue = false;
             //#if <=1.21.1
             // A screen that threw half way through drawing must not leave the main window clipped or moved.
             RenderSystem.disableScissor();

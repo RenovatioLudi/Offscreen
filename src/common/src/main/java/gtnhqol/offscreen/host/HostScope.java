@@ -5,6 +5,11 @@ import java.util.ArrayDeque;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.MouseHandler;
+//#if <=1.21.1
+import net.minecraft.client.gui.GuiGraphics;
+//#else
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+//#endif
 import net.minecraft.client.gui.screens.Screen;
 
 /**
@@ -65,6 +70,17 @@ public final class HostScope {
 
     static HostedWindow window() {
         return window;
+    }
+
+    /** Called as a screen starts to draw: the window's backdrop goes under the first one. */
+    //#if <=1.21.1
+    public static void drawBackdrop(GuiGraphics graphics) {
+    //#else
+    public static void drawBackdrop(GuiGraphicsExtractor graphics) {
+    //#endif
+        if (window == null || !window.backdropDue) return;
+        window.backdropDue = false;
+        if (window.backdrop != null) window.backdrop.accept(graphics);
     }
 
     /** True for the hosted screen being drawn, whose background dim is left out. */
