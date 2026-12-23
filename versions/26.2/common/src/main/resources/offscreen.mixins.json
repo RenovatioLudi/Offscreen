@@ -13,6 +13,7 @@
     "KeyboardHandlerAccessor",
     "KeyboardHandlerMixin",
     "ClientPacketListenerMixin",
+    "CreativeScreenMixin",
     "GameModeMixin",
     "LocalPlayerMixin",
     "VideoModeMixin",

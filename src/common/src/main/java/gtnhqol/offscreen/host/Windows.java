@@ -13,7 +13,11 @@ import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
+//#if <=1.21.1
+import net.minecraft.world.inventory.RecipeBookMenu;
+//#endif
 //#if <=26.2
 import org.lwjgl.glfw.GLFW;
 //#endif
@@ -162,7 +166,9 @@ public final class Windows {
         AbstractContainerMenu menu = Game.menuOf(Game.screen());
         if (menu == null || menu == player.containerMenu) return false;
         // In the main window this is only for an inventory closed while a window shows a container, which stays.
-        if (!HostScope.active() && !(menu == player.inventoryMenu && hosted(player))) return false;
+        boolean ownInventory = menu == player.inventoryMenu
+                || Game.screen() instanceof CreativeModeInventoryScreen;
+        if (!HostScope.active() && !(ownInventory && hosted(player))) return false;
         Game.openScreen(null);
         return true;
     }
@@ -177,6 +183,27 @@ public final class Windows {
         }
         return false;
     }
+
+    /**
+     * Some screens set the player's open container from the client as they open or are laid out: the recipe book up
+     * to 1.21.1, the inventory on 26.4, the creative inventory on all. The server does not hear of it, so the
+     * container it has open would be lost, and a closed one would pass for open.
+     *
+     * @return true when the open container must stay as it is
+     */
+    public static boolean keepsContainer(Player player, AbstractContainerMenu menu) {
+        if (!anyOpen() || menu == player.containerMenu) return false;
+        return menu.containerId != 0 || HostScope.active()
+                || player instanceof LocalPlayer local && hosted(local);
+    }
+
+    //#if <=1.21.1
+    /** The recipe book casts the open container to its screen's kind, which a kept container is not. */
+    public static AbstractContainerMenu recipeMenu(Player player) {
+        AbstractContainerMenu menu = Game.menuOf(Game.screen());
+        return menu instanceof RecipeBookMenu ? menu : player.containerMenu;
+    }
+    //#endif
 
     /**
      * The server has closed the open container. When a window shows it, the main window's screen (chat, a menu) is
@@ -248,6 +275,8 @@ public final class Windows {
     /** The top screen of a window back to the main window, if the main window has no screen. */
     static void moveBack(HostedWindow window) {
         if (Game.screen() != null || !inWorld() || window.screens.isEmpty()) return;
+        // A closed container stays where it is: the main window does not guard against using it.
+        if (showsClosedContainer(window.screens.top())) return;
         Screen screen = window.screens.pop();
         Game.openScreen(screen);
         if (Game.screen() != screen) {

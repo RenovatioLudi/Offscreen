@@ -13,7 +13,7 @@ Press F7 in that window to bring the screen back, or close the window. You can c
   walk too far away or open another container, the window turns red, says "(closed)" in its title and keeps showing
   the old contents. Clicks in it do nothing.
 * You can open your own inventory in the game and look at both. The server allows one open container at a time, so
-  the first click in your inventory closes the chest.
+  the first click in your inventory closes the chest. In creative mode the chest stays open.
 * The game does not pause when it loses focus while a window is open.
 * Recipe viewers and inventory mods get the window's screen events the same way they get the main window's.
 
@@ -31,7 +31,6 @@ API.
 
 ## Known limits
 * Text composition (IME) is not shown inside a window; the finished text arrives.
-* Popup screens added with Forge's or NeoForge's screen layers are not kept per window.
 * With NEI Rewrite installed, its search text, page and open menus are shared by all windows.
 
 ## Building

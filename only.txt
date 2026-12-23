@@ -13,3 +13,8 @@ common/src/main/java/gtnhqol/offscreen/mixin/GlDeviceMixin.java 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/SdlEventMixin.java 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/host/GlfwWindow.java 1.20.1 1.21.1 26.1.2 26.2
 common/src/main/java/gtnhqol/offscreen/host/SdlWindow.java 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/RecipeBookMixin.java 1.20.1 1.21.1
+common/src/main/java/gtnhqol/offscreen/mixin/RecipeButtonMixin.java 1.20.1 1.21.1
+common/src/main/java/gtnhqol/offscreen/mixin/RecipeOverlayMixin.java 1.20.1 1.21.1
+common/src/main/java/gtnhqol/offscreen/mixin/InventoryScreenMixin.java 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/CursorMixin.java 26.3 26.4

@@ -3,6 +3,9 @@ package gtnhqol.offscreen.host;
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
 import com.mojang.blaze3d.systems.RenderSystem;
+//#if 1.20.1
+import com.mojang.blaze3d.vertex.PoseStack;
+//#endif
 import com.mojang.blaze3d.platform.InputConstants;
 //#if 26.2
 import com.mojang.blaze3d.GpuFormat;
@@ -25,6 +28,7 @@ import gtnhqol.offscreen.mixin.MouseHandlerAccessor;
 import gtnhqol.offscreen.mixin.WindowAccessor;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 //#if >=26.1.2
 import net.minecraft.client.DeltaTracker;
 //#endif
@@ -133,6 +137,18 @@ public final class Game {
         if (layers == null) return;
         layers.clear();
         layers.addAll(screens);
+    }
+
+    /** Asks while the game's window handle is {@code handle}: for code that reads the keyboard of "the window". */
+    static boolean asWindow(long handle, BooleanSupplier question) {
+        WindowAccessor w = (WindowAccessor) (Object) mc().getWindow();
+        long before = w.offscreen$handle();
+        w.offscreen$setHandle(handle);
+        try {
+            return question.getAsBoolean();
+        } finally {
+            w.offscreen$setHandle(before);
+        }
     }
 
     /** Escape or the inventory key: what closes a screen. */
@@ -391,6 +407,7 @@ public final class Game {
         gui.offscreen$setItemAtlas((net.minecraft.client.gui.render.GuiItemAtlas) window.itemAtlas);
         gui.offscreen$setCachedGuiScale(window.itemAtlasScale);
         //#endif
+        boolean drawn = false;
         try {
             float[] color = window.background();
             //#if <=1.21.1
@@ -418,10 +435,12 @@ public final class Game {
             mc().gameRenderer.gameRenderState().guiRenderState.clearColorOverride.set(color[0], color[1], color[2], color[3]);
             mc().gameRenderer.render();
             //#endif
+            drawn = true;
         } finally {
             //#if <=1.21.1
-            // A screen that threw half way through drawing must not leave the main window clipped.
+            // A screen that threw half way through drawing must not leave the main window clipped or moved.
             RenderSystem.disableScissor();
+            if (!drawn) resetModelView();
             window.target.unbindWrite();
             //#else
             window.itemAtlas = gui.offscreen$itemAtlas();
@@ -435,6 +454,21 @@ public final class Game {
             //#endif
         }
     }
+
+    // The game pops what it pushed around a screen only when the screen returns.
+    //#if 1.20.1
+    private static void resetModelView() {
+        PoseStack stack = RenderSystem.getModelViewStack();
+        while (!stack.clear()) stack.popPose();
+        stack.setIdentity();
+        RenderSystem.applyModelViewMatrix();
+    }
+    //#elif 1.21.1
+    private static void resetModelView() {
+        RenderSystem.getModelViewStack().clear();
+        RenderSystem.applyModelViewMatrix();
+    }
+    //#endif
 
     static void closeAtlas(Object atlas) {
         if (atlas instanceof AutoCloseable closeable) {

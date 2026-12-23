@@ -133,13 +133,18 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
 
     @Override
     public void scroll(double x, double y) {
-        queue(() -> Game.mouseScroll(mouse, x, y));
+        input.add(() -> Windows.run(this, screen -> {
+            // Scrolling over a bundle picks its item on the server, with no container number.
+            if (!Windows.showsClosedContainer(screen)) Game.mouseScroll(mouse, x, y);
+        }));
     }
 
     @Override
     public void key(int key, int scancode, int action, int mods) {
         Screen top = screens.top();
-        boolean move = Game.isMoveKey(key, scancode, mods) && !(top != null && Game.isRebindingKey(top));
+        // A modifier the key is bound with has to be read from this window's keyboard.
+        boolean move = Game.asWindow(window.handle(), () -> Game.isMoveKey(key, scancode, mods))
+                && !(top != null && Game.isRebindingKey(top));
         if (action == 1) swallowCharacter = move;
         if (move) {
             // The screen never sees the move key, pressed, repeated or released.
