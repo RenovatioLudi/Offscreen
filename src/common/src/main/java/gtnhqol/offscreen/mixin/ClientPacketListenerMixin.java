@@ -49,6 +49,6 @@ public abstract class ClientPacketListenerMixin {
 
     @Inject(method = "handlePlaceRecipe", at = @At("RETURN"))
     private void offscreen$ghostRecipe(ClientboundPlaceGhostRecipePacket packet, CallbackInfo ci) {
-        Windows.replay(() -> ((ClientPacketListener) (Object) this).handlePlaceRecipe(packet));
+        Windows.replayOnContainer(() -> ((ClientPacketListener) (Object) this).handlePlaceRecipe(packet));
     }
 }

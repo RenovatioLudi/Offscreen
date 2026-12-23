@@ -8,6 +8,8 @@
     "KeyMappingMixin",
     "KeyboardHandlerAccessor",
     "KeyboardHandlerMixin",
+    "AnvilScreenMixin",
+    "BookEditScreenMixin",
     "ClientPacketListenerMixin",
     "CreativeScreenMixin",
     "RecipeBookMixin",

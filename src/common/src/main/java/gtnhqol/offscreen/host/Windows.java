@@ -233,9 +233,16 @@ public final class Windows {
         return player.inventoryMenu.containerId;
     }
 
-    /** True while a hosted screen whose container is closed is the one acting: it must send nothing. */
+    /**
+     * True while the acting hosted screen must send nothing: its container is closed, or it is the player's inventory
+     * and the game has another container open, into which a clicked recipe would be placed.
+     */
     public static boolean closedScreenActing() {
-        return HostScope.active() && showsClosedContainer(Game.screen());
+        if (!HostScope.active()) return false;
+        Screen screen = Game.screen();
+        LocalPlayer player = Game.mc().player;
+        return showsClosedContainer(screen) || screen instanceof InventoryScreen && player != null
+                && player.containerMenu != player.inventoryMenu && !hosted(player);
     }
 
     /** True for a container screen whose container the player no longer has open. */
@@ -263,6 +270,15 @@ public final class Windows {
     public static void replay(Runnable handler) {
         if (HostScope.active()) return;
         for (HostedWindow window : open()) run(window, screen -> handler.run());
+    }
+
+    /** As {@link #replay}, for the windows that show the open container: a ghost recipe is laid out on its slots. */
+    public static void replayOnContainer(Runnable handler) {
+        LocalPlayer player = Game.mc().player;
+        if (HostScope.active() || player == null) return;
+        for (HostedWindow window : open()) {
+            if (Game.menuOf(window.screens.top()) == player.containerMenu) run(window, screen -> handler.run());
+        }
     }
 
     // ---- moving screens ----
@@ -438,6 +454,14 @@ public final class Windows {
 
     private static void follow(HostedWindow window, Screen after) {
         if (window.destroyed) return;
+        Screen top = window.screens.top();
+        // The survival and creative inventories swap for each other when the game mode changes. Stacked, each would
+        // open the other again as soon as it was closed.
+        if (after != top && isInventory(top) && isInventory(after)) {
+            window.screens.pop();
+            window.screens.push(after);
+            return;
+        }
         // A death screen that opens belongs to the main window.
         boolean toMain = after != window.screens.top() && Game.isDeathScreen(after);
         switch (window.screens.apply(after, toMain)) {
@@ -447,6 +471,10 @@ public final class Windows {
             }
         }
         if (toMain && !Game.isDeathScreen(Game.screen())) Game.openScreen(after);
+    }
+
+    private static boolean isInventory(Screen screen) {
+        return screen instanceof InventoryScreen || screen instanceof CreativeModeInventoryScreen;
     }
 
     /** Opens a screen in a window with the game's own call, so that it is laid out and mods hear of it. */

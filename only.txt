@@ -4,6 +4,7 @@ neoforge/ 1.21.1 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/GameRendererMixin.java 1.20.1 1.21.1
 common/src/main/java/gtnhqol/offscreen/mixin/ChatMixin.java 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/BundleMouseActionsMixin.java 26.1.2 26.2 26.3 26.4
+common/src/main/java/gtnhqol/offscreen/mixin/BookSignScreenMixin.java 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/DebugOverlayMixin.java 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/GameRendererAccessor.java 26.1.2 26.2 26.3 26.4
 common/src/main/java/gtnhqol/offscreen/mixin/GuiRendererAccessor.java 26.1.2 26.2 26.3 26.4
