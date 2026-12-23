@@ -66,12 +66,15 @@ public final class Windows {
 
     /**
      * The screen each window shows, for NEI, which autocrafts in the first that has a crafting grid. A screen whose
-     * container is not the open one is left out: the server drops its clicks.
+     * container is not the open one is left out: the server drops its clicks. So are all of them while the game
+     * window shows the inventory over a window's container: a click from here would close that container and land in
+     * the inventory on the same slot number (see {@link #usingInventory}).
      */
     static List<Screen> liveScreens() {
         List<Screen> screens = new ArrayList<>();
         LocalPlayer player = Minecraft.getInstance().player;
         if (player == null) return screens;
+        if (!HostScope.active() && Game.screen() instanceof InventoryScreen && hosted(player)) return screens;
         for (HostedWindow window : OPEN) {
             Screen top = window.screens.top();
             if (top == null) continue;

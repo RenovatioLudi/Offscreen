@@ -32,8 +32,8 @@ screens. Its `open` call refuses the player inventory, as in the original.
 ## Known limits
 * Text composition (IME) is not shown inside a window; the finished text arrives.
 * With NEI Rewrite installed, its search text, page and open menus are shared by all windows.
-* NEI Rewrite builds newer than 1.4.2 can autocraft in a window, and show no item zoom there. Autocrafting does
-  nothing while your own inventory is open in the game window.
+* NEI Rewrite builds newer than 1.4.2 can autocraft in a window, and show no item zoom there. Autocrafting in a
+  window stops while your own inventory is open in the game window.
 * While a chest is open in a window, your offhand and armor can look out of date until it closes. A container that
   shows no inventory slots, such as a lectern, holds back every inventory update until it closes.
 * In survival, your inventory in a window does nothing while a chest is open in the game.
