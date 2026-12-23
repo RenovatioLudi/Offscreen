@@ -9,6 +9,7 @@ import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Opening and managing windows from other mods. Client only, and every call must be made on the client thread.
+ * Open windows from a tick or render event: GLFW does not allow creating one inside its own key or mouse callback.
  * A call with a window that has been destroyed does nothing.
  */
 public final class OffscreenAPI {

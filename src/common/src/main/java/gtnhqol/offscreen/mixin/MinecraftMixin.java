@@ -38,7 +38,7 @@ public abstract class MinecraftMixin {
 
     @Inject(method = "close", at = @At("HEAD"))
     private void offscreen$shutDown(CallbackInfo ci) {
-        Windows.leaveWorld();
+        Windows.shutDown();
     }
 
     /** The window title belongs to the main window, and a hosted screen would set it on its own. */

@@ -34,10 +34,13 @@ public final class WindowApi {
         if (refused(screen)) return null;
         HostedWindow window = Windows.create(Windows.titleOf(screen));
         if (window == null) return null;
-        window.screens.push(screen);
+        // The size first, so that opening the screen lays it out for this window.
         Windows.syncSize(window);
-        if (window.destroyed) return null;
-        Windows.show(window, screen);
+        window.screens.push(screen);
+        if (!Windows.show(window, screen)) {
+            Windows.destroy(window);
+            return null;
+        }
         return window.destroyed ? null : window;
     }
 
@@ -46,7 +49,7 @@ public final class WindowApi {
         if (hosted == null) return false;
         Screen screen = factory.get();
         if (refused(screen)) return false;
-        return Windows.run(hosted, top -> Game.openScreen(screen));
+        return runInScope(hosted, top -> Game.openScreen(screen));
     }
 
     public static boolean pop(OffscreenWindow window) {
@@ -54,7 +57,7 @@ public final class WindowApi {
         if (hosted == null || hosted.screens.size() <= 1) return false;
         List<Screen> screens = hosted.screens.topDown();
         Screen below = screens.get(1);
-        return Windows.run(hosted, top -> Game.openScreen(below));
+        return runInScope(hosted, top -> Game.openScreen(below));
     }
 
     public static void close(OffscreenWindow window) {
@@ -101,6 +104,12 @@ public final class WindowApi {
 
     public static boolean runInScope(OffscreenWindow window, Consumer<Screen> action) {
         HostedWindow hosted = open(window);
-        return hosted != null && Windows.run(hosted, action);
+        if (hosted == null) return false;
+        if (HostScope.window() == hosted) {
+            // Called by the window's own screen: the scope is in place, and its end follows what happens here.
+            action.accept(Game.screen());
+            return true;
+        }
+        return Windows.run(hosted, action);
     }
 }

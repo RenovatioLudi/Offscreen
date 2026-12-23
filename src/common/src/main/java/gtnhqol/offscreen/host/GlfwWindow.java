@@ -37,7 +37,7 @@ final class GlfwWindow implements NativeWindow {
     }
 
     static GlfwWindow create(String title, int width, int height, Events events) {
-        long main = Game.mainHandle();
+        long main = Game.currentHandle();
         boolean vulkan = GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_CLIENT_API) == GLFW.GLFW_NO_API;
         GLFW.glfwDefaultWindowHints();
         if (vulkan) {
@@ -141,7 +141,7 @@ final class GlfwWindow implements NativeWindow {
         // The frame was drawn in the game's context; this one must not read it before the GPU is done with it.
         long fence = GL32.glFenceSync(GL32.GL_SYNC_GPU_COMMANDS_COMPLETE, 0);
         GL11.glFlush();
-        long main = Game.mainHandle();
+        long main = Game.currentHandle();
         GLFW.glfwMakeContextCurrent(handle);
         try {
             GL32.glWaitSync(fence, 0, GL32.GL_TIMEOUT_IGNORED);

@@ -48,7 +48,7 @@ public final class SdlWindow implements NativeWindow {
 
     static SdlWindow create(String title, int width, int height, Events events) {
         long wanted = SDLVideo.SDL_WINDOW_OPENGL | SDLVideo.SDL_WINDOW_VULKAN | SDLVideo.SDL_WINDOW_HIGH_PIXEL_DENSITY;
-        long flags = SDLVideo.SDL_GetWindowFlags(Game.mainHandle()) & wanted | SDLVideo.SDL_WINDOW_RESIZABLE;
+        long flags = SDLVideo.SDL_GetWindowFlags(Game.currentHandle()) & wanted | SDLVideo.SDL_WINDOW_RESIZABLE;
         long handle = SDLVideo.SDL_CreateWindow(title, width, height, flags);
         if (handle == 0L) throw new IllegalStateException("SDL_CreateWindow failed: " + SDLError.SDL_GetError());
         SdlWindow window = new SdlWindow(handle, events);
@@ -200,7 +200,7 @@ public final class SdlWindow implements NativeWindow {
      */
     private static void restoreMainSwapInterval() {
         if (glDevice == null) return;
-        glDevice.offscreen$makeCurrent(Game.mainHandle());
+        glDevice.offscreen$makeCurrent(Game.currentHandle());
         SDLVideo.SDL_GL_SetSwapInterval(Game.vsync() ? 1 : 0);
     }
 
@@ -208,7 +208,7 @@ public final class SdlWindow implements NativeWindow {
     public void destroy() {
         OPEN.remove(handle);
         // The OpenGL device must not be left pointing at a window that is about to go.
-        if (glDevice != null) glDevice.offscreen$makeCurrent(Game.mainHandle());
+        if (glDevice != null) glDevice.offscreen$makeCurrent(Game.currentHandle());
         if (surface != null) surface.close();
         surface = null;
         SDLKeyboard.SDL_StopTextInput(handle);

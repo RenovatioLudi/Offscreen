@@ -17,6 +17,10 @@ public final class Windows {
     static final int DEFAULT_HEIGHT = 800;
 
     private static final List<HostedWindow> OPEN = new ArrayList<>();
+    /** Operating system windows of closed windows, destroyed at the next frame (see {@link #destroy}). */
+    private static final List<NativeWindow> CLOSED = new ArrayList<>();
+    /** The main window's screen, when the move key has asked for it to move. */
+    private static Screen leaving;
     private static boolean updating;
 
     private Windows() {
@@ -39,7 +43,14 @@ public final class Windows {
 
     /** After each frame of the game: each window's input, then its picture when one is due. */
     public static void frame() {
-        if (OPEN.isEmpty() || updating || HostScope.active()) return;
+        if (updating || HostScope.active()) return;
+        destroyClosed();
+        if (leaving != null) {
+            Screen screen = leaving;
+            leaving = null;
+            if (inWorld() && Game.screen() == screen) moveOut(screen);
+        }
+        if (OPEN.isEmpty()) return;
         if (!inWorld()) {
             leaveWorld();
             return;
@@ -68,9 +79,21 @@ public final class Windows {
      * a window can cause this itself, so the main window is put back first and takes whatever comes next.
      */
     public static void leaveWorld() {
+        leaving = null;
         if (OPEN.isEmpty()) return;
         HostScope.abort();
         for (HostedWindow window : open()) destroy(window);
+    }
+
+    /** The game is closing: no later frame will destroy the windows. */
+    public static void shutDown() {
+        leaveWorld();
+        destroyClosed();
+    }
+
+    private static void destroyClosed() {
+        CLOSED.forEach(NativeWindow::destroy);
+        CLOSED.clear();
     }
 
     /**
@@ -82,7 +105,9 @@ public final class Windows {
         if (HostScope.active() || !inWorld() || !Game.isMoveKey(key, scancode, mods)) return false;
         Screen screen = Game.screen();
         if (screen == null || Game.isRebindingKey(screen)) return false;
-        return moveOut(screen);
+        // The key arrives in a GLFW callback, where a window must not be created: the move happens after the frame.
+        leaving = screen;
+        return true;
     }
 
     /**
@@ -102,15 +127,14 @@ public final class Windows {
     // ---- moving screens ----
 
     /** The main window's screen to a new window. It is not closed, so a container stays open on the server. */
-    static boolean moveOut(Screen screen) {
+    private static void moveOut(Screen screen) {
         HostedWindow window = create(titleOf(screen));
-        if (window == null) return false;
+        if (window == null) return;
         Game.setScreenField(null);
         // With no screen in place, the game's own "close screen" call grabs the mouse and resumes sounds.
         Game.openScreen(null);
         window.screens.push(screen);
         syncSize(window);
-        return true;
     }
 
     /** The top screen of a window back to the main window, if the main window has no screen. */
@@ -189,7 +213,8 @@ public final class Windows {
         window.target = null;
         Game.closeAtlas(window.itemAtlas);
         window.itemAtlas = null;
-        window.window.destroy();
+        // This can run inside a GLFW callback (leaving the world from a menu), where a window must not be destroyed.
+        CLOSED.add(window.window);
     }
 
     // ---- running screens ----
@@ -206,8 +231,8 @@ public final class Windows {
 
     private static void follow(HostedWindow window, Screen after) {
         if (window.destroyed) return;
-        // A death screen belongs to the main window.
-        boolean toMain = after != null && Game.isDeathScreen(after);
+        // A death screen that opens belongs to the main window.
+        boolean toMain = after != window.screens.top() && Game.isDeathScreen(after);
         switch (window.screens.apply(after, toMain)) {
             case REVEAL -> show(window, window.screens.top());
             case EMPTY -> destroy(window);
@@ -218,11 +243,12 @@ public final class Windows {
     }
 
     /** Opens a screen in a window with the game's own call, so that it is laid out and mods hear of it. */
-    static void show(HostedWindow window, Screen screen) {
+    static boolean show(HostedWindow window, Screen screen) {
         HostScope.Result result = HostScope.run(window, null, () -> Game.openScreen(screen));
-        if (result.aborted() || window.destroyed) return;
+        if (result.aborted() || window.destroyed) return false;
         // A listener may have put another screen in its place.
         if (result.screen() != null && result.screen() != screen) follow(window, result.screen());
+        return !result.failed() && result.screen() != null;
     }
 
     // ---- per frame ----

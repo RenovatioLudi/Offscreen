@@ -18,18 +18,18 @@ public abstract class KeyboardHandlerMixin {
     @Inject(method = "keyPress", at = @At("HEAD"), cancellable = true)
     //#if <=1.21.1
     private void offscreen$moveKey(long window, int key, int scancode, int action, int mods, CallbackInfo ci) {
-        if (window == Game.mainHandle() && action == 1 && Windows.moveKeyPressed(key, scancode, mods)) ci.cancel();
+        if (window == Game.currentHandle() && action == 1 && Windows.moveKeyPressed(key, scancode, mods)) ci.cancel();
     }
     //#elif <=26.2
     private void offscreen$moveKey(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (window == Game.mainHandle() && action == 1
+        if (window == Game.currentHandle() && action == 1
                 && Windows.moveKeyPressed(event.key(), event.scancode(), event.modifiers())) {
             ci.cancel();
         }
     }
     //#else
     private void offscreen$moveKey(long window, int action, KeyEvent event, CallbackInfo ci) {
-        if (window == Game.mainHandle() && action == 1
+        if (window == Game.currentHandle() && action == 1
                 && Windows.moveKeyPressed(event.key(), event.keycode(), event.modifiers())) {
             ci.cancel();
         }

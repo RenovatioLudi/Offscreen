@@ -55,7 +55,8 @@ public final class Game {
         return Minecraft.getInstance();
     }
 
-    public static long mainHandle() {
+    /** The handle on the game's Window object: the main window's, or in a window's scope that window's. */
+    public static long currentHandle() {
         //#if <=1.21.1
         return mc().getWindow().getWindow();
         //#else
@@ -223,22 +224,22 @@ public final class Game {
 
     static void mouseMove(MouseHandler mouse, double x, double y, double dx, double dy) {
         //#if <=26.2
-        ((MouseHandlerAccessor) mouse).offscreen$onMove(mainHandle(), x, y);
+        ((MouseHandlerAccessor) mouse).offscreen$onMove(currentHandle(), x, y);
         //#else
-        ((MouseHandlerAccessor) mouse).offscreen$onMove(mainHandle(), x, y, dx, dy);
+        ((MouseHandlerAccessor) mouse).offscreen$onMove(currentHandle(), x, y, dx, dy);
         //#endif
     }
 
     static void mouseButton(MouseHandler mouse, int button, int action, int mods) {
         //#if <=1.21.1
-        ((MouseHandlerAccessor) mouse).offscreen$onPress(mainHandle(), button, action, mods);
+        ((MouseHandlerAccessor) mouse).offscreen$onPress(currentHandle(), button, action, mods);
         //#else
-        ((MouseHandlerAccessor) mouse).offscreen$onButton(mainHandle(), new MouseButtonInfo(button, mods), action);
+        ((MouseHandlerAccessor) mouse).offscreen$onButton(currentHandle(), new MouseButtonInfo(button, mods), action);
         //#endif
     }
 
     static void mouseScroll(MouseHandler mouse, double x, double y) {
-        ((MouseHandlerAccessor) mouse).offscreen$onScroll(mainHandle(), x, y);
+        ((MouseHandlerAccessor) mouse).offscreen$onScroll(currentHandle(), x, y);
     }
 
     /** From 1.21 on, moves and drags reach the screen once a frame instead of with each event. */
@@ -251,18 +252,18 @@ public final class Game {
     static void key(int key, int scancode, int action, int mods) {
         KeyboardHandlerAccessor keyboard = (KeyboardHandlerAccessor) mc().keyboardHandler;
         //#if <=1.21.1
-        keyboard.offscreen$keyPress(mainHandle(), key, scancode, action, mods);
+        keyboard.offscreen$keyPress(currentHandle(), key, scancode, action, mods);
         //#else
-        keyboard.offscreen$keyPress(mainHandle(), action, keyEvent(key, scancode, mods, action));
+        keyboard.offscreen$keyPress(currentHandle(), action, keyEvent(key, scancode, mods, action));
         //#endif
     }
 
     static void character(int codepoint, int mods) {
         KeyboardHandlerAccessor keyboard = (KeyboardHandlerAccessor) mc().keyboardHandler;
         //#if <=1.21.1
-        keyboard.offscreen$charTyped(mainHandle(), codepoint, mods);
+        keyboard.offscreen$charTyped(currentHandle(), codepoint, mods);
         //#else
-        keyboard.offscreen$charTyped(mainHandle(), new CharacterEvent(codepoint));
+        keyboard.offscreen$charTyped(currentHandle(), new CharacterEvent(codepoint));
         //#endif
     }
 
