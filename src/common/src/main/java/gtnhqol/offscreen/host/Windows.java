@@ -64,6 +64,30 @@ public final class Windows {
         return new ArrayList<>(OPEN);
     }
 
+    /**
+     * The screen each window shows, for NEI, which autocrafts in the first that has a crafting grid. A screen whose
+     * container is not the open one is left out: the server drops its clicks.
+     */
+    static List<Screen> liveScreens() {
+        List<Screen> screens = new ArrayList<>();
+        LocalPlayer player = Minecraft.getInstance().player;
+        if (player == null) return screens;
+        for (HostedWindow window : OPEN) {
+            Screen top = window.screens.top();
+            if (top == null) continue;
+            AbstractContainerMenu menu = Game.menuOf(top);
+            if (menu == null || menu == player.containerMenu) screens.add(top);
+        }
+        return screens;
+    }
+
+    static boolean inWindow(Screen screen) {
+        for (HostedWindow window : OPEN) {
+            if (window.screens.topDown().contains(screen)) return true;
+        }
+        return false;
+    }
+
     private static boolean inWorld() {
         Minecraft mc = Game.mc();
         return mc.level != null && mc.player != null;
@@ -351,6 +375,7 @@ public final class Windows {
      * @return null when the window could not be opened
      */
     static HostedWindow create(String title, boolean later) {
+        NeiCompat.register();
         HostedWindow window = new HostedWindow(title, Game.newMouseHandler());
         window.window = new PendingWindow(DEFAULT_WIDTH, DEFAULT_HEIGHT);
         OPEN.add(window);
