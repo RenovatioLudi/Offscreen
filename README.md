@@ -10,8 +10,10 @@ its own and you get your mouse back in the game, so you can walk around with the
 Press F7 in that window to bring the screen back, or close the window. You can change the key in Controls > Offscreen.
 
 * The window keeps updating and its slots can be clicked while the server still considers the container open. If you
-  walk too far away, open another container or open your own inventory in the game, it keeps showing the old contents
-  and clicks do nothing. The server allows one open container at a time.
+  walk too far away or open another container, the window turns red, says "(closed)" in its title and keeps showing
+  the old contents. Clicks in it do nothing.
+* You can open your own inventory in the game and look at both. The server allows one open container at a time, so
+  the first click in your inventory closes the chest.
 * The game does not pause when it loses focus while a window is open.
 * Recipe viewers and inventory mods get the window's screen events the same way they get the main window's.
 

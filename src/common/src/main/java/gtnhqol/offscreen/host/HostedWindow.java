@@ -20,6 +20,8 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
 
     /** RGBA behind the screen, as in the 1.7.10 mod. */
     static final float[] DEFAULT_CLEAR = {0.08f, 0.09f, 0.11f, 1.0f};
+    /** Behind a screen whose container is closed, so that it does not pass for a live one. */
+    private static final float[] CLOSED_CLEAR = {0.28f, 0.05f, 0.05f, 1.0f};
 
     private static int nextId = 1;
 
@@ -40,6 +42,8 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
     boolean closeRequested;
     boolean moveRequested;
     boolean destroyed;
+    /** The shown container is closed: the window only shows what was in it. */
+    private boolean closed;
     /** The popup screens under this window's current one (Forge and NeoForge), bottom first. */
     List<Screen> layers = new ArrayList<>();
     /** The character the move key types, which follows the key event, must not reach the screen. */
@@ -66,6 +70,21 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
     @Override
     public boolean isOpen() {
         return !destroyed;
+    }
+
+    String nativeTitle() {
+        return closed ? title + " (closed)" : title;
+    }
+
+    float[] background() {
+        return closed ? CLOSED_CLEAR : clearColor;
+    }
+
+    void setClosed(boolean closed) {
+        if (this.closed == closed) return;
+        this.closed = closed;
+        window.setTitle(nativeTitle());
+        pacer.reset();
     }
 
     @Override

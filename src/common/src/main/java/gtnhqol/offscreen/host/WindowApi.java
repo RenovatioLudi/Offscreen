@@ -89,7 +89,7 @@ public final class WindowApi {
         HostedWindow hosted = open(window);
         if (hosted == null) return;
         hosted.title = title;
-        hosted.window.setTitle(title);
+        hosted.window.setTitle(hosted.nativeTitle());
     }
 
     public static void setClearColor(OffscreenWindow window, float r, float g, float b, float a) {

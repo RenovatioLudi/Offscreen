@@ -392,7 +392,7 @@ public final class Game {
         gui.offscreen$setCachedGuiScale(window.itemAtlasScale);
         //#endif
         try {
-            float[] color = window.clearColor;
+            float[] color = window.background();
             //#if <=1.21.1
             window.target.setClearColor(color[0], color[1], color[2], color[3]);
             window.target.clear(Minecraft.ON_OSX);

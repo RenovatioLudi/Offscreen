@@ -159,9 +159,10 @@ public final class Windows {
      * @return true when it was such a screen and has been closed
      */
     public static boolean closedStaleContainer(LocalPlayer player) {
-        if (!HostScope.active()) return false;
         AbstractContainerMenu menu = Game.menuOf(Game.screen());
         if (menu == null || menu == player.containerMenu) return false;
+        // In the main window this is only for an inventory closed while a window shows a container, which stays.
+        if (!HostScope.active() && !(menu == player.inventoryMenu && hosted(player))) return false;
         Game.openScreen(null);
         return true;
     }
@@ -190,21 +191,36 @@ public final class Windows {
     }
 
     /**
-     * A screen is about to open in the main window. The player's inventory only works with no container open, so one
-     * that a window shows is closed first; its window keeps the old contents.
+     * An inventory screen is about to act on the server. It only can with no container open, so one that a window
+     * shows is closed first. Until then both work, as in the 1.7.10 mod, where the inventory's clicks do not.
+     *
+     * @return the container number to act on
      */
-    public static void openingScreen(Screen screen) {
+    public static int usingInventory(int containerId) {
         LocalPlayer player = Game.mc().player;
-        if (HostScope.active() || player == null || !(screen instanceof InventoryScreen)) return;
-        if (hosted(player)) Game.dropContainer(player);
+        if (player == null || !(Game.screen() instanceof InventoryScreen) || !hosted(player)) return containerId;
+        Game.dropContainer(player);
+        return player.inventoryMenu.containerId;
     }
 
-    /** Merchant, anvil and beacon packets name no container, so a screen with a closed one must send none. */
-    static boolean sendsStalePackets(Screen screen) {
+    /** True while a hosted screen whose container is closed is the one acting: it must send nothing. */
+    public static boolean closedScreenActing() {
+        return HostScope.active() && showsClosedContainer(Game.screen());
+    }
+
+    /** True for a container screen whose container the player no longer has open. */
+    static boolean showsClosedContainer(Screen screen) {
         LocalPlayer player = Game.mc().player;
-        return player != null
-                && (screen instanceof MerchantScreen || screen instanceof AnvilScreen || screen instanceof BeaconScreen)
-                && Game.menuOf(screen) != player.containerMenu;
+        AbstractContainerMenu menu = Game.menuOf(screen);
+        // The creative inventory works without the server having its menu open.
+        return player != null && menu != null && menu != player.containerMenu && menu != player.inventoryMenu
+                && !(screen instanceof CreativeModeInventoryScreen);
+    }
+
+    /** Merchant, anvil and beacon packets name no container, so a screen with a closed one gets no input. */
+    static boolean sendsStalePackets(Screen screen) {
+        return (screen instanceof MerchantScreen || screen instanceof AnvilScreen || screen instanceof BeaconScreen)
+                && showsClosedContainer(screen);
     }
 
     /** Runs a packet handler again with each window's screen in place: the game tells only the main window's. */
@@ -276,10 +292,10 @@ public final class Windows {
         PendingWindow pending = (PendingWindow) window.window;
         try {
             //#if <=26.2
-            window.window = GlfwWindow.create(window.title, pending.width(), pending.height(), window);
+            window.window = GlfwWindow.create(window.nativeTitle(), pending.width(), pending.height(), window);
             keepMainWindowUp(true);
             //#else
-            window.window = SdlWindow.create(window.title, pending.width(), pending.height(), window);
+            window.window = SdlWindow.create(window.nativeTitle(), pending.width(), pending.height(), window);
             //#endif
             return true;
         } catch (Exception | LinkageError e) {
@@ -413,7 +429,9 @@ public final class Windows {
             moveBack(window);
         }
         run(window, screen -> Game.mouseFrame(window.mouse));
-        if (window.destroyed || window.window.minimized()) return;
+        if (window.destroyed) return;
+        window.setClosed(showsClosedContainer(window.screens.top()));
+        if (window.window.minimized()) return;
         Config config = Offscreen.config();
         int fps = window.window.focused() ? config.focusedFps : config.unfocusedFps;
         if (window.pacer.due(System.currentTimeMillis(), fps)) render(window);
