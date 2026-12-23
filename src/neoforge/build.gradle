@@ -48,6 +48,10 @@ configurations {
     runtimeClasspath.extendsFrom localRuntime
 }
 
+// NeoForge before 26.1.2.114 ships a Mixin that cannot read annotations compiled against the newest one: the game
+// stops at start. Compile against the older Mixin.
+configurations.compileClasspath.resolutionStrategy.force 'net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7'
+
 dependencies {
 }
 

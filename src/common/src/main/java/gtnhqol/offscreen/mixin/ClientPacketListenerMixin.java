@@ -1,5 +1,7 @@
 package gtnhqol.offscreen.mixin;
 
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import gtnhqol.offscreen.host.Windows;
 import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
@@ -10,20 +12,22 @@ import net.minecraft.world.item.ItemStack;
 //#endif
 import net.minecraft.network.protocol.game.ClientboundAwardStatsPacket;
 import net.minecraft.network.protocol.game.ClientboundPlaceGhostRecipePacket;
+//#if >=26.1.2
+import com.llamalad7.mixinextras.sugar.Local;
+//#endif
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-import org.spongepowered.asm.mixin.injection.Redirect;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ClientPacketListener.class)
 public abstract class ClientPacketListenerMixin {
 
     /** The server closing a container that a window shows must not close the main window's screen. */
-    @Redirect(method = "handleContainerClose",
+    @WrapOperation(method = "handleContainerClose",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;clientSideCloseContainer()V"))
-    private void offscreen$serverClose(LocalPlayer player) {
-        if (!Windows.closedByServer(player)) player.clientSideCloseContainer();
+    private void offscreen$serverClose(LocalPlayer player, Operation<Void> original) {
+        if (!Windows.closedByServer(player)) original.call(player);
     }
 
     //#if >=26.1.2
@@ -32,11 +36,11 @@ public abstract class ClientPacketListenerMixin {
      * has a chest open behind that screen; a window can, and most chest slots are past the end of that menu, which
      * would disconnect the player.
      */
-    @Redirect(method = "handleContainerSetSlot", at = @At(value = "INVOKE",
+    @WrapOperation(method = "handleContainerSetSlot", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/world/inventory/InventoryMenu;setRemoteSlot(ILnet/minecraft/world/item/ItemStack;)V"))
-    private void offscreen$ownSlots(InventoryMenu menu, int slot, ItemStack stack,
-            ClientboundContainerSetSlotPacket packet) {
-        if (packet.getContainerId() == 0) menu.setRemoteSlot(slot, stack);
+    private void offscreen$ownSlots(InventoryMenu menu, int slot, ItemStack stack, Operation<Void> original,
+            @Local(argsOnly = true) ClientboundContainerSetSlotPacket packet) {
+        if (packet.getContainerId() == 0) original.call(menu, slot, stack);
     }
     //#endif
 

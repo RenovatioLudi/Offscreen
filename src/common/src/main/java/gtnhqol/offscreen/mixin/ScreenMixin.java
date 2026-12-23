@@ -11,7 +11,8 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 //#if 1.20.1
-import org.spongepowered.asm.mixin.injection.Redirect;
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 //#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
@@ -43,16 +44,17 @@ public abstract class ScreenMixin {
     //#endif
 
     //#if 1.20.1
-    @Redirect(method = "renderBackground",
+    @WrapOperation(method = "renderBackground",
             at = @At(value = "INVOKE", target = "Lnet/minecraft/client/gui/GuiGraphics;fillGradient(IIIIII)V"))
-    private void offscreen$noDim(GuiGraphics graphics, int x1, int y1, int x2, int y2, int top, int bottom) {
-        if (!HostScope.isDimmed((Screen) (Object) this)) graphics.fillGradient(x1, y1, x2, y2, top, bottom);
+    private void offscreen$noDim(GuiGraphics graphics, int x1, int y1, int x2, int y2, int top, int bottom,
+            Operation<Void> original) {
+        if (!HostScope.isDimmed((Screen) (Object) this)) original.call(graphics, x1, y1, x2, y2, top, bottom);
     }
 
-    @Redirect(method = "renderBackground", at = @At(value = "INVOKE",
+    @WrapOperation(method = "renderBackground", at = @At(value = "INVOKE",
             target = "Lnet/minecraft/client/gui/screens/Screen;renderDirtBackground(Lnet/minecraft/client/gui/GuiGraphics;)V"))
-    private void offscreen$noDirt(Screen screen, GuiGraphics graphics) {
-        if (!HostScope.isDimmed(screen)) screen.renderDirtBackground(graphics);
+    private void offscreen$noDirt(Screen screen, GuiGraphics graphics, Operation<Void> original) {
+        if (!HostScope.isDimmed(screen)) original.call(screen, graphics);
     }
     //#elif 1.21.1
     @Inject(method = {"renderTransparentBackground", "renderBlurredBackground",

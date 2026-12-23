@@ -1,6 +1,8 @@
 package gtnhqol.offscreen.mixin;
 
 //#if >=26.1.2
+import com.llamalad7.mixinextras.injector.wrapoperation.Operation;
+import com.llamalad7.mixinextras.injector.wrapoperation.WrapOperation;
 import com.mojang.blaze3d.platform.Window;
 //#endif
 import gtnhqol.offscreen.host.HostScope;
@@ -9,9 +11,6 @@ import net.minecraft.client.Minecraft;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
-//#if >=26.1.2
-import org.spongepowered.asm.mixin.injection.Redirect;
-//#endif
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(Minecraft.class)
@@ -64,10 +63,10 @@ public abstract class MinecraftMixin {
 
     //#if >=26.1.2
     /** No pause on lost focus while a window is open: the player is using it. */
-    @Redirect(method = "pauseIfInactive",
+    @WrapOperation(method = "pauseIfInactive",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/platform/Window;isFocused()Z"))
-    private boolean offscreen$focused(Window window) {
-        return window.isFocused() || Windows.anyOpen();
+    private boolean offscreen$focused(Window window, Operation<Boolean> original) {
+        return original.call(window) || Windows.anyOpen();
     }
     //#endif
 }

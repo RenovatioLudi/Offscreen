@@ -243,9 +243,9 @@ public final class Windows {
 
     //#if <=1.21.1
     /** The recipe book casts the open container to its screen's kind, which a kept container is not. */
-    public static AbstractContainerMenu recipeMenu(Player player) {
+    public static AbstractContainerMenu recipeMenu(AbstractContainerMenu open) {
         AbstractContainerMenu menu = Game.menuOf(Game.screen());
-        return menu instanceof RecipeBookMenu ? menu : player.containerMenu;
+        return menu instanceof RecipeBookMenu ? menu : open;
     }
     //#endif
 
@@ -573,9 +573,9 @@ public final class Windows {
 
     //#if 26.4
     /** The slot buttons take the screen's menu, which is not the open container while a window's container is kept. */
-    public static AbstractContainerMenu slotMenu(Player player) {
+    public static AbstractContainerMenu slotMenu(AbstractContainerMenu open) {
         AbstractContainerMenu menu = Game.menuOf(Game.screen());
-        return menu != null ? menu : player.containerMenu;
+        return menu != null ? menu : open;
     }
     //#endif
 

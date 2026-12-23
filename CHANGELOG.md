@@ -5,3 +5,5 @@
 - Frame limits for focused and unfocused windows in `config/offscreen.properties`.
 - API for other mods to open and manage windows.
 - With a new enough NEI Rewrite, autocrafting works in windows and item zoom is off there.
+- On Fabric 1.20.1 and 1.21.1, F7 is shared with other mods bound to it, such as Physics Mod.
+- Modern UI's screen background still draws on 1.20.1.

@@ -49,7 +49,7 @@ loom {
 }
 //#endif
 
-// Loader 0.19 ships a Mixin whose @Redirect.at is a list; annotations compiled against it crash the game at start.
+// Loader 0.19 ships a Mixin whose injector "at" values are lists; annotations compiled against it crash the game at start.
 configurations.compileClasspath.resolutionStrategy.force 'net.fabricmc:sponge-mixin:0.15.4+mixin.0.8.7'
 
 dependencies {
