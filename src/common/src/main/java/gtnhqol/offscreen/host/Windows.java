@@ -61,7 +61,10 @@ public final class Windows {
             leaving = null;
             if (inWorld() && Game.screen() == screen) moveOut(screen);
         }
-        if (OPEN.isEmpty()) return;
+        if (OPEN.isEmpty()) {
+            lastPlayer = null;
+            return;
+        }
         if (!inWorld()) {
             leaveWorld();
             return;
@@ -118,6 +121,7 @@ public final class Windows {
      */
     public static void leaveWorld() {
         leaving = null;
+        lastPlayer = null;
         if (OPEN.isEmpty()) return;
         HostScope.abort();
         for (HostedWindow window : open()) destroy(window);
