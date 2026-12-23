@@ -1,4 +1,6 @@
 # Changelog
 
 ## 0.1.0
-- First version.
+- F7 moves the open screen into its own window, and back.
+- Frame limits for focused and unfocused windows in `config/offscreen.properties`.
+- API for other mods to open and manage windows.

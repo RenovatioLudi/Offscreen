@@ -1,12 +1,35 @@
 # Offscreen
 
-A client-side quality of life mod ported from GT New Horizons for Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2,
-26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the GTNH team.
+Puts any screen in its own window. This is a client-side port of
+[Offscreen](https://github.com/GTNewHorizons/Offscreen) by sbancuz, made for GT New Horizons, to Minecraft 1.20.1
+(Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the GTNH team.
 
 ## Guide
-Press H in game (Controls > Offscreen to change it). The mod writes a line to the log. That's all it does for now.
+Open a chest, a crafting table, your inventory or any other screen and press **F7**. The screen moves into a window of
+its own and you get your mouse back in the game, so you can walk around with the chest still open on a second monitor.
+Press F7 in that window to bring the screen back, or close the window. You can change the key in Controls > Offscreen.
 
-If NEI Rewrite is installed, the mod uses it. It runs fine without it.
+* The window keeps updating and its slots can be clicked while the server still considers the container open. If you
+  walk too far away or open another container, it keeps showing the old contents and clicks do nothing.
+* The game does not pause when it loses focus while a window is open.
+* Recipe viewers and inventory mods get the window's screen events the same way they get the main window's.
+
+## Settings
+`config/offscreen.properties`:
+
+| key | default | range | meaning |
+|---|---|---|---|
+| `focusedFps` | 60 | 1 to 240 | frame limit of a window that has focus |
+| `unfocusedFps` | 10 | 1 to 60 | frame limit of a window without focus |
+
+## For other mods
+`gtnhqol.offscreen.api.OffscreenAPI` opens, closes and drives windows. The player inventory cannot be opened from the
+API.
+
+## Known limits
+* Text composition (IME) is not shown inside a window; the finished text arrives.
+* Popup screens added with Forge's or NeoForge's screen layers are not kept per window.
+* With NEI Rewrite installed, its search text, page and open menus are shared by all windows.
 
 ## Building
 `tools/build.sh all` builds every version. The jars to test land in `dist/dev/`. `tools/build.sh 26.2` builds one.
