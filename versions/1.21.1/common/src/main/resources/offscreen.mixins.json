@@ -17,6 +17,7 @@
     "RecipeOverlayMixin",
     "GameModeMixin",
     "LocalPlayerMixin",
+    "SoundManagerMixin",
     "VideoModeMixin",
     "MinecraftAccessor",
     "MinecraftMixin",

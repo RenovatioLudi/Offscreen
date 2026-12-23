@@ -19,6 +19,8 @@
     "CreativeScreenMixin",
     "GameModeMixin",
     "LocalPlayerMixin",
+    "SoundManagerMixin",
+    "FramerateLimitTrackerMixin",
     "VideoModeMixin",
     "MinecraftAccessor",
     "MinecraftMixin",

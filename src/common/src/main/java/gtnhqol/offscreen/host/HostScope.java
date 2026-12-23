@@ -2,6 +2,7 @@ package gtnhqol.offscreen.host;
 
 import gtnhqol.offscreen.Offscreen;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import net.minecraft.client.MouseHandler;
@@ -58,7 +59,7 @@ public final class HostScope {
     private static HostedWindow window;
     private static Screen dimmed;
     private static boolean mainResize;
-    private static boolean videoMode;
+    private static final List<Runnable> LATER = new ArrayList<>();
 
     private HostScope() {
     }
@@ -109,15 +110,16 @@ public final class HostScope {
         return outermost == null ? Game.currentHandle() : outermost.window.handle;
     }
 
-    /** A hosted screen asked for the fullscreen video mode to be applied; that is the main window's business. */
-    public static void requestVideoMode() {
-        videoMode = true;
+    /** Something a hosted screen asked of the game's window; it is done once the main window is back in place. */
+    public static void later(Runnable action) {
+        LATER.add(action);
     }
 
-    static boolean takeVideoMode() {
-        boolean wanted = videoMode;
-        videoMode = false;
-        return wanted;
+    static void runLater() {
+        if (LATER.isEmpty()) return;
+        List<Runnable> actions = List.copyOf(LATER);
+        LATER.clear();
+        actions.forEach(Runnable::run);
     }
 
     static Result run(HostedWindow target, Screen current, Runnable action) {

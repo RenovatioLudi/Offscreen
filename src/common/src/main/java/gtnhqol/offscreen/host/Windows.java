@@ -67,6 +67,7 @@ public final class Windows {
     public static void frame() {
         if (updating || HostScope.active()) return;
         destroyClosed();
+        HostScope.runLater();
         if (leaving != null) {
             Screen screen = leaving;
             leaving = null;
@@ -88,7 +89,7 @@ public final class Windows {
             updating = false;
         }
         if (HostScope.takeMainResize()) Game.resizeMain();
-        if (HostScope.takeVideoMode()) Game.mc().getWindow().changeFullscreenVideoMode();
+        HostScope.runLater();
     }
 
     /**
@@ -157,7 +158,8 @@ public final class Windows {
     public static boolean moveKeyPressed(int key, int scancode, int mods) {
         if (HostScope.active() || !inWorld() || !Game.isMoveKey(key, scancode, mods)) return false;
         Screen screen = Game.screen();
-        if (screen == null || Game.isRebindingKey(screen)) return false;
+        // A death screen left behind in a window would still offer to leave the world after the respawn.
+        if (screen == null || Game.isDeathScreen(screen) || Game.isRebindingKey(screen)) return false;
         // The key arrives in a GLFW callback, where a window must not be created: the move happens after the frame.
         leaving = screen;
         return true;
@@ -501,13 +503,36 @@ public final class Windows {
         return !result.failed() && result.screen() != null;
     }
 
+    //#if >=26.1.2
+    public static boolean anyShown() {
+        for (HostedWindow window : open()) {
+            if (!window.window.minimized()) return true;
+        }
+        return false;
+    }
+    //#endif
+
+    //#if 26.4
+    /** The slot buttons take the screen's menu, which is not the open container while a window's container is kept. */
+    public static AbstractContainerMenu slotMenu(Player player) {
+        AbstractContainerMenu menu = Game.menuOf(Game.screen());
+        return menu != null ? menu : player.containerMenu;
+    }
+    //#endif
+
     // ---- per frame ----
 
     private static void update(HostedWindow window) {
         if (window.destroyed || window.window instanceof PendingWindow && !open(window)) return;
         syncSize(window);
         Runnable event;
-        while (!window.destroyed && (event = window.input.poll()) != null) event.run();
+        while (!window.destroyed && (event = window.input.poll()) != null) {
+            //#if >=26.1.2
+            // Using a window counts as playing, or the game slows both down as if the player had left.
+            Game.mc().getFramerateLimitTracker().onInputReceived();
+            //#endif
+            event.run();
+        }
         if (window.destroyed) return;
         if (window.closeRequested) {
             window.closeRequested = false;
@@ -554,6 +579,11 @@ public final class Windows {
         }
         if (state.guiScaledWidth != oldWidth || state.guiScaledHeight != oldHeight || state.guiScale != oldScale) {
             run(window, screen -> Game.resizeScreen(screen, state.guiScaledWidth, state.guiScaledHeight));
+            for (Screen layer : List.copyOf(window.layers)) {
+                if (window.destroyed) return;
+                HostScope.run(window, layer,
+                        () -> Game.resizeScreen(layer, state.guiScaledWidth, state.guiScaledHeight));
+            }
         }
     }
 

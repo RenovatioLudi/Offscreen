@@ -3,6 +3,8 @@ loaderVersion="[47,)"
 license="${mod_license}"
 
 [[mods]]
+# Client only: a server without the mod is not incompatible.
+displayTest="IGNORE_ALL_VERSION"
 modId="${mod_id}"
 version="${mod_version}"
 displayName="${mod_name}"
