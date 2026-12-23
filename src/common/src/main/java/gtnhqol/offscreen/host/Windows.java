@@ -9,6 +9,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+//#if >=26.1.2
+import net.minecraft.client.gui.screens.inventory.BookEditScreen;
+import net.minecraft.client.gui.screens.inventory.BookSignScreen;
+//#endif
 //#if >=1.21.1
 import net.minecraft.client.gui.screens.inventory.CrafterScreen;
 //#endif
@@ -462,6 +466,17 @@ public final class Windows {
             window.screens.push(after);
             return;
         }
+        //#if >=26.1.2
+        // In 1.7.10 signing is a page of the book screen, so closing it closes the book. Here it is a screen of its
+        // own, and the book under it must not come back.
+        if (after == null && top instanceof BookSignScreen) {
+            window.screens.pop();
+            if (window.screens.top() instanceof BookEditScreen) window.screens.pop();
+            if (window.screens.isEmpty()) destroy(window);
+            else show(window, window.screens.top());
+            return;
+        }
+        //#endif
         // A death screen that opens belongs to the main window.
         boolean toMain = after != window.screens.top() && Game.isDeathScreen(after);
         switch (window.screens.apply(after, toMain)) {
