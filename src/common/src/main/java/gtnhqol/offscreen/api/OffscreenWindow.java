@@ -11,4 +11,12 @@ public interface OffscreenWindow {
 
     /** False once the window has been destroyed. */
     boolean isOpen();
+
+    /** True while the window has keyboard focus. */
+    boolean isFocused();
+
+    /** The size of the window's picture in pixels, 0 once destroyed. */
+    int getPixelWidth();
+
+    int getPixelHeight();
 }

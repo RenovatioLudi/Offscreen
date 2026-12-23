@@ -6,7 +6,9 @@ import gtnhqol.offscreen.core.HeldButtons;
 import gtnhqol.offscreen.core.Pacer;
 import gtnhqol.offscreen.core.ScreenStack;
 import java.util.ArrayDeque;
+import java.util.ArrayList;
 import java.util.Deque;
+import java.util.List;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -38,6 +40,10 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
     boolean closeRequested;
     boolean moveRequested;
     boolean destroyed;
+    /** The popup screens under this window's current one (Forge and NeoForge), bottom first. */
+    List<Screen> layers = new ArrayList<>();
+    /** The character the move key types, which follows the key event, must not reach the screen. */
+    private boolean swallowCharacter;
     private double mouseX;
     private double mouseY;
     private boolean mouseSeen;
@@ -62,8 +68,30 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
         return !destroyed;
     }
 
+    @Override
+    public boolean isFocused() {
+        return !destroyed && window.focused();
+    }
+
+    @Override
+    public int getPixelWidth() {
+        return destroyed ? 0 : window.framebufferWidth();
+    }
+
+    @Override
+    public int getPixelHeight() {
+        return destroyed ? 0 : window.framebufferHeight();
+    }
+
     private void queue(Runnable action) {
         input.add(() -> Windows.run(this, screen -> action.run()));
+    }
+
+    /** Input that could send a packet: a screen left over from a closed container does not get it. */
+    private void queueAction(Runnable action) {
+        input.add(() -> Windows.run(this, screen -> {
+            if (!Windows.sendsStalePackets(screen)) action.run();
+        }));
     }
 
     @Override
@@ -78,8 +106,10 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
 
     @Override
     public void button(int button, int action, int mods) {
-        held.set(button, action != 0);
-        queue(() -> Game.mouseButton(mouse, button, action, mods));
+        // Losing focus releases the held buttons, and GLFW then reports the same releases itself.
+        if (!held.set(button, action != 0) && action == 0) return;
+        if (action == 0) queue(() -> Game.mouseButton(mouse, button, action, mods));
+        else queueAction(() -> Game.mouseButton(mouse, button, action, mods));
     }
 
     @Override
@@ -89,20 +119,26 @@ final class HostedWindow implements OffscreenWindow, NativeWindow.Events {
 
     @Override
     public void key(int key, int scancode, int action, int mods) {
-        if (Game.isMoveKey(key, scancode, mods)) {
+        Screen top = screens.top();
+        boolean move = Game.isMoveKey(key, scancode, mods) && !(top != null && Game.isRebindingKey(top));
+        if (action == 1) swallowCharacter = move;
+        if (move) {
             // The screen never sees the move key, pressed, repeated or released.
             if (action == 1) input.add(() -> moveRequested = true);
         } else if (Game.isFullscreenKey(key, scancode, mods)) {
             // Fullscreen is the main window's, so it must not run with this window's handle in place.
             if (action == 1) input.add(Game::toggleFullscreen);
-        } else {
+        } else if (Game.isCloseKey(key, scancode, mods)) {
             queue(() -> Game.key(key, scancode, action, mods));
+        } else {
+            queueAction(() -> Game.key(key, scancode, action, mods));
         }
     }
 
     @Override
     public void character(int codepoint, int mods) {
-        queue(() -> Game.character(codepoint, mods));
+        if (swallowCharacter) swallowCharacter = false;
+        else queueAction(() -> Game.character(codepoint, mods));
     }
 
     @Override

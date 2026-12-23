@@ -37,7 +37,7 @@ final class GlfwWindow implements NativeWindow {
     }
 
     static GlfwWindow create(String title, int width, int height, Events events) {
-        long main = Game.currentHandle();
+        long main = HostScope.mainHandle();
         boolean vulkan = GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_CLIENT_API) == GLFW.GLFW_NO_API;
         GLFW.glfwDefaultWindowHints();
         if (vulkan) {

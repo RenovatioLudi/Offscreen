@@ -72,8 +72,11 @@ public final class SdlWindow implements NativeWindow {
 
     /** Takes an event that belongs to one of these windows, so that the game's own window never sees it. */
     public static boolean capture(SDL_Event event) {
-        if (OPEN.isEmpty()) return false;
-        SdlWindow window = OPEN.get(SDLEvents.SDL_GetWindowFromEvent(event));
+        long handle = SDLEvents.SDL_GetWindowFromEvent(event);
+        // A late event of a window that is already gone: the game would take it for one of its own window.
+        if (handle == 0L && event.type() >= SDLEvents.SDL_EVENT_WINDOW_FIRST
+                && event.type() <= SDLEvents.SDL_EVENT_WINDOW_LAST) return true;
+        SdlWindow window = OPEN.get(handle);
         if (window == null) return false;
         window.dispatch(event);
         return true;

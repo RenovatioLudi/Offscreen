@@ -16,23 +16,18 @@ public final class WindowApi {
     private WindowApi() {
     }
 
-    private static boolean refused(Screen screen) {
-        if (screen == null) return true;
-        if (screen instanceof InventoryScreen) {
-            Offscreen.LOGGER.error("Inventories are not supported in a separate window");
-            return true;
-        }
-        return false;
-    }
-
     private static HostedWindow open(OffscreenWindow window) {
         return window instanceof HostedWindow hosted && !hosted.destroyed ? hosted : null;
     }
 
     public static OffscreenWindow create(Supplier<? extends Screen> factory) {
         Screen screen = factory.get();
-        if (refused(screen)) return null;
-        HostedWindow window = Windows.create(Windows.titleOf(screen));
+        if (screen == null) return null;
+        if (screen instanceof InventoryScreen) {
+            Offscreen.LOGGER.error("Inventories are not supported in a separate window");
+            return null;
+        }
+        HostedWindow window = Windows.create(Windows.titleOf(screen), true);
         if (window == null) return null;
         // The size first, so that opening the screen lays it out for this window.
         Windows.syncSize(window);
@@ -48,7 +43,7 @@ public final class WindowApi {
         HostedWindow hosted = open(window);
         if (hosted == null) return false;
         Screen screen = factory.get();
-        if (refused(screen)) return false;
+        if (screen == null) return false;
         return runInScope(hosted, top -> Game.openScreen(screen));
     }
 

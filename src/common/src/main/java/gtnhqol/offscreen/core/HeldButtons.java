@@ -8,9 +8,9 @@ public final class HeldButtons {
 
     private final Set<Integer> held = new LinkedHashSet<>();
 
-    public void set(int button, boolean down) {
-        if (down) held.add(button);
-        else held.remove(button);
+    /** @return false when this changes nothing: a button already held, or a release of one that is not. */
+    public boolean set(int button, boolean down) {
+        return down ? held.add(button) : held.remove(button);
     }
 
     /** The held buttons, in the order they went down; none are held afterwards. */

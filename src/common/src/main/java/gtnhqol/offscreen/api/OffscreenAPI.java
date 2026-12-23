@@ -9,7 +9,6 @@ import net.minecraft.client.gui.screens.Screen;
 
 /**
  * Opening and managing windows from other mods. Client only, and every call must be made on the client thread.
- * Open windows from a tick or render event: GLFW does not allow creating one inside its own key or mouse callback.
  * A call with a window that has been destroyed does nothing.
  */
 public final class OffscreenAPI {
@@ -18,9 +17,11 @@ public final class OffscreenAPI {
     }
 
     /**
-     * Opens a new window showing the screen {@code factory} returns.
+     * Opens a new window showing the screen {@code factory} returns. The operating system window itself appears with
+     * the next frame, so this may be called from a button or key handler; if the system refuses it then, the returned
+     * window stops being open.
      *
-     * @return the window, or null when the screen is the player inventory (not supported) or no window could be opened
+     * @return the window, or null when there is no screen or it is the player inventory (not supported)
      */
     public static OffscreenWindow open(Supplier<? extends Screen> factory) {
         return WindowApi.create(factory);
@@ -68,6 +69,18 @@ public final class OffscreenAPI {
 
     public static boolean isOpen(int id) {
         return getWindow(id) != null;
+    }
+
+    public static boolean isOpen(OffscreenWindow window) {
+        return window != null && window.isOpen();
+    }
+
+    /** The first open window whose title matches, or null. */
+    public static OffscreenWindow findByTitle(Predicate<String> title) {
+        for (OffscreenWindow window : getWindows()) {
+            if (title.test(window.title())) return window;
+        }
+        return null;
     }
 
     /** The first open window with this title, or null. */

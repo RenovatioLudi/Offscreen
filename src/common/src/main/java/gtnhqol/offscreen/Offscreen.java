@@ -1,8 +1,18 @@
 package gtnhqol.offscreen;
 
 import com.mojang.logging.LogUtils;
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.attribute.FileTime;
+import java.util.List;
+import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.screens.Screen;
 import org.slf4j.Logger;
 
 /**
@@ -25,17 +35,41 @@ public final class Offscreen {
     /** Set by the loader module before key registration. */
     public static KeyMapping moveKey;
 
+    // What only the loader can reach; each stays as it is on a loader that has no such thing.
+    /** Whether the modifier the move key is bound with is held (Forge and NeoForge). */
+    public static BooleanSupplier moveModifierHeld = () -> true;
+    /** Fabric's per-screen tick events, which it fires for the main window's screen only. */
+    public static Consumer<Screen> beforeTick = screen -> { };
+    public static Consumer<Screen> afterTick = screen -> { };
+    /** Forge's and NeoForge's popup screens under the current one; null where there are none. */
+    public static Supplier<List<Screen>> screenLayers = () -> null;
+
     private static Config config;
+    private static FileTime configTime;
+    private static long configChecked;
 
     private Offscreen() {
     }
 
-    /** The settings, read on first use. */
+    /** The settings, read on first use and again when the file changes. */
     public static Config config() {
-        if (config == null) {
-            config = Config.load(Minecraft.getInstance().gameDirectory.toPath()
-                    .resolve("config").resolve(MODID + ".properties"));
+        long now = System.currentTimeMillis();
+        if (config != null && now - configChecked < 1000) return config;
+        configChecked = now;
+        Path file = Minecraft.getInstance().gameDirectory.toPath().resolve("config").resolve(MODID + ".properties");
+        FileTime time = modified(file);
+        if (config == null || !Objects.equals(time, configTime)) {
+            config = Config.load(file);
+            configTime = modified(file);
         }
         return config;
+    }
+
+    private static FileTime modified(Path file) {
+        try {
+            return Files.getLastModifiedTime(file);
+        } catch (IOException e) {
+            return null;
+        }
     }
 }

@@ -3,6 +3,7 @@ package gtnhqol.offscreen.host;
 import gtnhqol.offscreen.Offscreen;
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.List;
 import net.minecraft.client.MouseHandler;
 import net.minecraft.client.gui.screens.Screen;
 
@@ -20,6 +21,7 @@ public final class HostScope {
         final Screen screen;
         final MouseHandler mouse;
         final boolean windowActive;
+        final List<Screen> layers = Game.layers();
         final HostedWindow outer;
 
         Frame(HostedWindow outer) {
@@ -35,6 +37,7 @@ public final class HostScope {
             Game.setMouseHandler(mouse);
             Game.setWindowActive(windowActive);
             Game.setScreenField(screen);
+            Game.setLayers(layers);
         }
     }
 
@@ -50,6 +53,7 @@ public final class HostScope {
     private static HostedWindow window;
     private static Screen dimmed;
     private static boolean mainResize;
+    private static boolean videoMode;
 
     private HostScope() {
     }
@@ -83,6 +87,23 @@ public final class HostScope {
         return wanted;
     }
 
+    /** The main window's handle, also while a hosted window is in place. */
+    static long mainHandle() {
+        Frame outermost = FRAMES.peekLast();
+        return outermost == null ? Game.currentHandle() : outermost.window.handle;
+    }
+
+    /** A hosted screen asked for the fullscreen video mode to be applied; that is the main window's business. */
+    public static void requestVideoMode() {
+        videoMode = true;
+    }
+
+    static boolean takeVideoMode() {
+        boolean wanted = videoMode;
+        videoMode = false;
+        return wanted;
+    }
+
     static Result run(HostedWindow target, Screen current, Runnable action) {
         Frame frame = new Frame(window);
         FRAMES.push(frame);
@@ -93,7 +114,7 @@ public final class HostScope {
         try {
             apply(target, current);
             action.run();
-        } catch (Exception | LinkageError e) {
+        } catch (Exception | LinkageError | AssertionError | StackOverflowError e) {
             failed = true;
             Offscreen.LOGGER.error("A screen in an Offscreen window failed", e);
         } finally {
@@ -101,6 +122,7 @@ public final class HostScope {
                 after = Game.screen();
                 // The action may have set the GUI scale or the cursor.
                 Game.readWindow(target.state);
+                target.layers = Game.layers();
                 FRAMES.pop();
                 frame.restore();
                 window = frame.outer;
@@ -119,6 +141,7 @@ public final class HostScope {
         Game.setMouseHandler(target.mouse);
         Game.setWindowActive(true);
         Game.setScreenField(current);
+        Game.setLayers(target.layers);
     }
 
     /** Puts the main window back at once, however deep the scopes are. */

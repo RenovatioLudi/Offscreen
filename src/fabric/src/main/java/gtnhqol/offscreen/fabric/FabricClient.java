@@ -3,6 +3,7 @@ package gtnhqol.offscreen.fabric;
 import com.mojang.blaze3d.platform.InputConstants;
 import gtnhqol.offscreen.Offscreen;
 import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 //#if <=1.21.1
 import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
 //#else
@@ -16,6 +17,9 @@ public final class FabricClient implements ClientModInitializer {
 
     @Override
     public void onInitializeClient() {
+        Offscreen.beforeTick = screen -> ScreenEvents.beforeTick(screen).invoker().beforeTick(screen);
+        Offscreen.afterTick = screen -> ScreenEvents.afterTick(screen).invoker().afterTick(screen);
+
         //#if <=1.21.1
         Offscreen.moveKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(Offscreen.KEY_MOVE,
                 InputConstants.Type.KEYSYM, InputConstants.KEY_F7, Offscreen.CATEGORY));

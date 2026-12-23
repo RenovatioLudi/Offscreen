@@ -2,9 +2,8 @@ package gtnhqol.offscreen.host;
 
 import com.mojang.blaze3d.pipeline.RenderTarget;
 import com.mojang.blaze3d.pipeline.TextureTarget;
-//#if >=26.1.2
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.platform.InputConstants;
-//#endif
 //#if 26.2
 import com.mojang.blaze3d.GpuFormat;
 //#elif >=26.3
@@ -24,6 +23,8 @@ import gtnhqol.offscreen.mixin.KeyboardHandlerAccessor;
 import gtnhqol.offscreen.mixin.MinecraftAccessor;
 import gtnhqol.offscreen.mixin.MouseHandlerAccessor;
 import gtnhqol.offscreen.mixin.WindowAccessor;
+import java.util.ArrayList;
+import java.util.List;
 //#if >=26.1.2
 import net.minecraft.client.DeltaTracker;
 //#endif
@@ -34,6 +35,10 @@ import net.minecraft.Util;
 //#endif
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.MenuAccess;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.network.protocol.game.ServerboundContainerClosePacket;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 //#if 1.20.1
 import net.minecraft.client.gui.screens.controls.KeyBindsScreen;
 //#else
@@ -95,6 +100,47 @@ public final class Game {
         return mc().getOverlay() != null;
         //#else
         return mc().gui.overlay() != null;
+        //#endif
+    }
+
+    static void submitFrame() {
+        //#if >=26.2
+        // Every GUI render takes a slot of a ring buffer that the next submit frees. Three hosted renders in one
+        // frame with no submit between them would end in the game waiting on a slot it has not submitted.
+        RenderSystem.getDevice().createCommandEncoder().submit();
+        //#endif
+    }
+
+    /** The container a screen shows, or null. */
+    static AbstractContainerMenu menuOf(Screen screen) {
+        return screen instanceof MenuAccess<?> access ? access.getMenu() : null;
+    }
+
+    /** Tells the server the open container is closed, without touching any screen. */
+    static void dropContainer(LocalPlayer player) {
+        player.connection.send(new ServerboundContainerClosePacket(player.containerMenu.containerId));
+        player.containerMenu = player.inventoryMenu;
+    }
+
+    /** The popup screens under the current one, bottom first; a copy. */
+    static List<Screen> layers() {
+        List<Screen> layers = Offscreen.screenLayers.get();
+        return layers == null ? new ArrayList<>() : new ArrayList<>(layers);
+    }
+
+    static void setLayers(List<Screen> screens) {
+        List<Screen> layers = Offscreen.screenLayers.get();
+        if (layers == null) return;
+        layers.clear();
+        layers.addAll(screens);
+    }
+
+    /** Escape or the inventory key: what closes a screen. */
+    static boolean isCloseKey(int key, int scancode, int mods) {
+        //#if <=1.21.1
+        return key == InputConstants.KEY_ESCAPE || mc().options.keyInventory.matches(key, scancode);
+        //#else
+        return key == InputConstants.KEY_ESCAPE || mc().options.keyInventory.matches(keyEvent(key, scancode, mods, 1));
         //#endif
     }
 
@@ -179,7 +225,13 @@ public final class Game {
         w.offscreen$setGuiScale((int) from.guiScale);
         w.offscreen$setFocused(from.focused);
         w.offscreen$setIconified(from.iconified);
-        if (from.cursor != null) w.offscreen$setCurrentCursor((com.mojang.blaze3d.platform.cursor.CursorType) from.cursor);
+        //#endif
+        // A null cursor means "not set yet", which makes the next selection apply it.
+        //#if 26.1.2 26.2
+        w.offscreen$setCurrentCursor((com.mojang.blaze3d.platform.cursor.CursorType) from.cursor);
+        //#elif >=26.3
+        // SDL's cursor is one for all windows, so the next selection always has to apply.
+        w.offscreen$setCurrentCursor(null);
         //#endif
     }
 
@@ -280,9 +332,9 @@ public final class Game {
     static boolean isMoveKey(int key, int scancode, int mods) {
         if (Offscreen.moveKey == null) return false;
         //#if <=1.21.1
-        return Offscreen.moveKey.matches(key, scancode);
+        return Offscreen.moveKey.matches(key, scancode) && Offscreen.moveModifierHeld.getAsBoolean();
         //#else
-        return Offscreen.moveKey.matches(keyEvent(key, scancode, mods, 1));
+        return Offscreen.moveKey.matches(keyEvent(key, scancode, mods, 1)) && Offscreen.moveModifierHeld.getAsBoolean();
         //#endif
     }
 
@@ -368,6 +420,8 @@ public final class Game {
             //#endif
         } finally {
             //#if <=1.21.1
+            // A screen that threw half way through drawing must not leave the main window clipped.
+            RenderSystem.disableScissor();
             window.target.unbindWrite();
             //#else
             window.itemAtlas = gui.offscreen$itemAtlas();

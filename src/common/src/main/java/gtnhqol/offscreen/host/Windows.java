@@ -7,8 +7,16 @@ import java.util.List;
 import java.util.function.Consumer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
+import net.minecraft.client.gui.screens.inventory.BeaconScreen;
+import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.gui.screens.inventory.MerchantScreen;
 import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+//#if <=26.2
+import org.lwjgl.glfw.GLFW;
+//#endif
 
 /** The open windows and everything that happens to them. All of it runs on the client thread. */
 public final class Windows {
@@ -21,7 +29,10 @@ public final class Windows {
     private static final List<NativeWindow> CLOSED = new ArrayList<>();
     /** The main window's screen, when the move key has asked for it to move. */
     private static Screen leaving;
+    private static LocalPlayer lastPlayer;
     private static boolean updating;
+    /** The main window's "do not minimize on focus loss" setting before the first window opened; -1 when unset. */
+    private static int autoIconify = -1;
 
     private Windows() {
     }
@@ -55,6 +66,7 @@ public final class Windows {
             leaveWorld();
             return;
         }
+        playerChanged();
         updating = true;
         try {
             for (HostedWindow window : open()) update(window);
@@ -62,6 +74,26 @@ public final class Windows {
             updating = false;
         }
         if (HostScope.takeMainResize()) Game.resizeMain();
+        if (HostScope.takeVideoMode()) Game.mc().getWindow().changeFullscreenVideoMode();
+    }
+
+    /**
+     * A new player object (another dimension, a respawn) has a new inventory menu with the old one's number. An
+     * inventory screen left on the old menu would show one thing and click another, so its window goes.
+     */
+    private static void playerChanged() {
+        LocalPlayer player = Game.mc().player;
+        LocalPlayer old = lastPlayer;
+        lastPlayer = player;
+        if (old == null || old == player) return;
+        for (HostedWindow window : open()) {
+            for (Screen screen : window.screens.topDown()) {
+                if (Game.menuOf(screen) == old.inventoryMenu || screen instanceof CreativeModeInventoryScreen) {
+                    destroy(window);
+                    break;
+                }
+            }
+        }
     }
 
     /** After each game tick: each hosted screen ticks. */
@@ -71,7 +103,13 @@ public final class Windows {
             leaveWorld();
             return;
         }
-        for (HostedWindow window : open()) run(window, Screen::tick);
+        for (HostedWindow window : open()) {
+            run(window, screen -> {
+                Offscreen.beforeTick.accept(screen);
+                screen.tick();
+                Offscreen.afterTick.accept(screen);
+            });
+        }
     }
 
     /**
@@ -117,19 +155,69 @@ public final class Windows {
      * @return true when it was such a screen and has been closed
      */
     public static boolean closedStaleContainer(LocalPlayer player) {
-        if (!HostScope.active() || player.containerMenu == player.inventoryMenu) return false;
-        if (!(Game.screen() instanceof AbstractContainerScreen<?> screen)
-                || screen.getMenu() == player.containerMenu) return false;
+        if (!HostScope.active()) return false;
+        AbstractContainerMenu menu = Game.menuOf(Game.screen());
+        if (menu == null || menu == player.containerMenu) return false;
         Game.openScreen(null);
         return true;
+    }
+
+    /** True when a window shows the container the player has open (never the player's own inventory). */
+    private static boolean hosted(LocalPlayer player) {
+        if (player.containerMenu.containerId == 0) return false;
+        for (HostedWindow window : OPEN) {
+            for (Screen screen : window.screens.topDown()) {
+                if (Game.menuOf(screen) == player.containerMenu) return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * The server has closed the open container. When a window shows it, the main window's screen (chat, a menu) is
+     * not that container and stays.
+     *
+     * @return true when this has been dealt with
+     */
+    public static boolean closedByServer(LocalPlayer player) {
+        if (!hosted(player) || Game.menuOf(Game.screen()) == player.containerMenu) return false;
+        player.containerMenu = player.inventoryMenu;
+        return true;
+    }
+
+    /**
+     * A screen is about to open in the main window. The player's inventory only works with no container open, so one
+     * that a window shows is closed first; its window keeps the old contents.
+     */
+    public static void openingScreen(Screen screen) {
+        LocalPlayer player = Game.mc().player;
+        if (HostScope.active() || player == null || !(screen instanceof InventoryScreen)) return;
+        if (hosted(player)) Game.dropContainer(player);
+    }
+
+    /** Merchant, anvil and beacon packets name no container, so a screen with a closed one must send none. */
+    static boolean sendsStalePackets(Screen screen) {
+        LocalPlayer player = Game.mc().player;
+        return player != null
+                && (screen instanceof MerchantScreen || screen instanceof AnvilScreen || screen instanceof BeaconScreen)
+                && Game.menuOf(screen) != player.containerMenu;
+    }
+
+    /** Runs a packet handler again with each window's screen in place: the game tells only the main window's. */
+    public static void replay(Runnable handler) {
+        if (HostScope.active()) return;
+        for (HostedWindow window : open()) run(window, screen -> handler.run());
     }
 
     // ---- moving screens ----
 
     /** The main window's screen to a new window. It is not closed, so a container stays open on the server. */
     private static void moveOut(Screen screen) {
-        HostedWindow window = create(titleOf(screen));
+        HostedWindow window = create(titleOf(screen), false);
         if (window == null) return;
+        // Popup screens under this one go with it; closing the main screen would remove them.
+        window.layers = Game.layers();
+        Game.setLayers(List.of());
         Game.setScreenField(null);
         // With no screen in place, the game's own "close screen" call grabs the mouse and resumes sounds.
         Game.openScreen(null);
@@ -146,7 +234,11 @@ public final class Windows {
             // A mod refused it: it stays in its window.
             if (Game.screen() != null) Game.openScreen(null);
             window.screens.push(screen);
-        } else if (window.screens.isEmpty()) {
+            return;
+        }
+        Game.setLayers(window.layers);
+        window.layers = new ArrayList<>();
+        if (window.screens.isEmpty()) {
             destroy(window);
         } else {
             show(window, window.screens.top());
@@ -163,21 +255,49 @@ public final class Windows {
         return title.isEmpty() ? "Offscreen" : title;
     }
 
-    static HostedWindow create(String title) {
+    /**
+     * @param later open the operating system window after the next frame: the caller may be inside a GLFW callback,
+     *              where that is not allowed
+     * @return null when the window could not be opened
+     */
+    static HostedWindow create(String title, boolean later) {
         HostedWindow window = new HostedWindow(title, Game.newMouseHandler());
+        window.window = new PendingWindow(DEFAULT_WIDTH, DEFAULT_HEIGHT);
+        OPEN.add(window);
+        return later || open(window) ? window : null;
+    }
+
+    /** Gives a window its operating system window; destroys it when that fails. */
+    private static boolean open(HostedWindow window) {
+        PendingWindow pending = (PendingWindow) window.window;
         try {
             //#if <=26.2
-            window.window = GlfwWindow.create(title, DEFAULT_WIDTH, DEFAULT_HEIGHT, window);
+            window.window = GlfwWindow.create(window.title, pending.width(), pending.height(), window);
+            keepMainWindowUp(true);
             //#else
-            window.window = SdlWindow.create(title, DEFAULT_WIDTH, DEFAULT_HEIGHT, window);
+            window.window = SdlWindow.create(window.title, pending.width(), pending.height(), window);
             //#endif
+            return true;
         } catch (Exception | LinkageError e) {
             Offscreen.LOGGER.error("Could not open a window", e);
-            return null;
+            destroy(window);
+            return false;
         }
-        OPEN.add(window);
-        return window;
     }
+
+    //#if <=26.2
+    /** A fullscreen GLFW window minimizes when it loses focus, which a click into one of ours would do. */
+    private static void keepMainWindowUp(boolean up) {
+        long main = HostScope.mainHandle();
+        if (up && autoIconify < 0) {
+            autoIconify = GLFW.glfwGetWindowAttrib(main, GLFW.GLFW_AUTO_ICONIFY);
+            GLFW.glfwSetWindowAttrib(main, GLFW.GLFW_AUTO_ICONIFY, GLFW.GLFW_FALSE);
+        } else if (!up && autoIconify >= 0) {
+            GLFW.glfwSetWindowAttrib(main, GLFW.GLFW_AUTO_ICONIFY, autoIconify);
+            autoIconify = -1;
+        }
+    }
+    //#endif
 
     /** The close button: every screen is closed top-down the way the player would close it, then the window goes. */
     static void close(HostedWindow window) {
@@ -187,21 +307,38 @@ public final class Windows {
             window.closeRequested = true;
             return;
         }
-        for (int left = window.screens.size(); left > 0 && !window.destroyed && !window.screens.isEmpty(); left--) {
+        List<Screen> closing = window.screens.topDown();
+        // A screen may open its parent as it closes, so this can take more steps than there are screens now.
+        for (int left = 16; left > 0 && !window.destroyed && !window.screens.isEmpty(); left--) {
             Screen top = window.screens.top();
             run(window, Screen::onClose);
             if (!window.destroyed && window.screens.top() == top) {
                 // It did not close itself.
                 HostScope.run(window, top, top::removed);
-                if (window.destroyed) return;
+                if (window.destroyed) break;
                 window.screens.pop();
                 if (!window.screens.isEmpty()) show(window, window.screens.top());
             }
         }
-        if (window.destroyed) return;
-        // Screens that kept opening others: drop what is left.
-        for (Screen screen : window.screens.topDown()) HostScope.run(window, screen, screen::removed);
+        if (!window.destroyed) {
+            // Screens that kept opening others: drop what is left.
+            for (Screen screen : window.screens.topDown()) HostScope.run(window, screen, screen::removed);
+        }
+        releaseContainer(closing);
         destroy(window);
+    }
+
+    /** Closes the container on the server when one of these screens, which are going away, still shows it. */
+    private static void releaseContainer(List<Screen> screens) {
+        if (!inWorld()) return;
+        LocalPlayer player = Game.mc().player;
+        if (player.containerMenu.containerId == 0) return;
+        for (Screen screen : screens) {
+            if (Game.menuOf(screen) == player.containerMenu) {
+                Game.dropContainer(player);
+                return;
+            }
+        }
     }
 
     static void destroy(HostedWindow window) {
@@ -215,6 +352,9 @@ public final class Windows {
         window.itemAtlas = null;
         // This can run inside a GLFW callback (leaving the world from a menu), where a window must not be destroyed.
         CLOSED.add(window.window);
+        //#if <=26.2
+        if (OPEN.isEmpty()) keepMainWindowUp(false);
+        //#endif
     }
 
     // ---- running screens ----
@@ -254,7 +394,7 @@ public final class Windows {
     // ---- per frame ----
 
     private static void update(HostedWindow window) {
-        if (window.destroyed) return;
+        if (window.destroyed || window.window instanceof PendingWindow && !open(window)) return;
         syncSize(window);
         Runnable event;
         while (!window.destroyed && (event = window.input.poll()) != null) event.run();
@@ -317,8 +457,10 @@ public final class Windows {
             }
         });
         if (result.aborted()) return;
+        Game.submitFrame();
         if (result.failed()) {
             // A half-drawn frame leaves the renderer's stacks dirty; drawing it again every frame would pile up.
+            releaseContainer(window.screens.topDown());
             destroy(window);
             return;
         }
