@@ -345,8 +345,10 @@ public final class Windows {
         // A closed container stays where it is: the main window does not guard against using it.
         if (showsClosedContainer(window.screens.top())) return;
         Screen screen = window.screens.pop();
-        Game.openScreen(screen);
-        Game.refill(screen);
+        Game.keepingTextFocus(screen, () -> {
+            Game.openScreen(screen);
+            Game.refill(screen);
+        });
         if (Game.screen() != screen) {
             // A mod refused it: it stays in its window.
             if (Game.screen() != null) Game.openScreen(null);

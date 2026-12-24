@@ -37,8 +37,10 @@ import net.minecraft.client.MouseHandler;
 //#if 1.20.1
 import net.minecraft.Util;
 //#endif
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.AnvilScreen;
 import net.minecraft.client.gui.screens.inventory.CommandBlockEditScreen;
 import net.minecraft.client.gui.screens.inventory.MenuAccess;
 import net.minecraft.client.player.LocalPlayer;
@@ -176,11 +178,44 @@ public final class Game {
     }
 
     static void resizeScreen(Screen screen, int width, int height) {
-        //#if <=1.21.1
-        screen.resize(mc(), width, height);
-        //#else
-        screen.resize(width, height);
-        //#endif
+        keepingTextFocus(screen, () -> {
+            //#if <=1.21.1
+            screen.resize(mc(), width, height);
+            //#else
+            screen.resize(width, height);
+            //#endif
+        });
+    }
+
+    /**
+     * Runs a new layout and keeps what is being typed. The layout makes new widgets: 26.4 only focuses the anvil's name
+     * field when the item is put in, 1.20.1 only makes it writable then, and opening the anvil again empties it.
+     */
+    static void keepingTextFocus(Screen screen, Runnable layout) {
+        int focused = screen.getFocused() instanceof EditBox box && box.canConsumeInput()
+                ? screen.children().indexOf(box) : -1;
+        EditBox name = anvilName(screen);
+        String typed = name == null ? "" : name.getValue();
+        layout.run();
+        EditBox fresh = anvilName(screen);
+        if (name != null && fresh != null) {
+            fresh.setEditable(true);
+            if (!fresh.getValue().equals(typed)) fresh.setValue(typed);
+        }
+        if (focused >= 0 && focused < screen.children().size()
+                && screen.children().get(focused) instanceof EditBox box) {
+            screen.setFocused(box);
+        }
+    }
+
+    /** The name field of an anvil with something in it to name, else null. */
+    private static EditBox anvilName(Screen screen) {
+        if (screen instanceof AnvilScreen anvil && anvil.getMenu().getSlot(0).hasItem()) {
+            for (Object child : anvil.children()) {
+                if (child instanceof EditBox box) return box;
+            }
+        }
+        return null;
     }
 
     /** The main window's own "my size or GUI scale changed" handling. */
