@@ -4,6 +4,8 @@ Puts any screen in its own window. This is a client-side port of
 [Offscreen](https://github.com/GTNewHorizons/Offscreen) by sbancuz, made for GT New Horizons, to Minecraft 1.20.1
 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the GTNH team.
 
+The Fabric jars need Fabric API.
+
 ## Guide
 Open a chest, a crafting table, your inventory or any other screen and press **F7**. The screen moves into a window of
 its own and you get your mouse back in the game, so you can walk around with the chest still open on a second monitor.
@@ -32,7 +34,7 @@ screens. Its `open` call refuses the player inventory, as in the original.
 ## Known limits
 * Text composition (IME) is not shown inside a window; the finished text arrives.
 * With NEI Rewrite installed, its search text, page and open menus are shared by all windows.
-* Autocrafting in a window and turning item zoom off there need a newer NEI Rewrite than 1.4.2. In survival,
+* Autocrafting in a window and turning item zoom off there need NEI Rewrite 1.5.0 or newer. In survival,
   autocrafting in a window stops while your own inventory is open in the game window over that window's container.
 * While a chest is open in a window, your offhand and armor can look out of date until it closes. A container that
   shows no inventory slots, such as a lectern, holds back every inventory update until it closes.
@@ -42,5 +44,7 @@ screens. Its `open` call refuses the player inventory, as in the original.
 
 ## Building
 `tools/build.sh all` builds every version. The jars to test land in `dist/dev/`. `tools/build.sh 26.2` builds one.
+The script runs Gradle offline, so on a machine that has never built a version, first run
+`python3 tools/sync.py 26.2` and then `./gradlew build` in `Versions/26.2`.
 
 License: MIT.
