@@ -13,7 +13,7 @@
   "mixins": ["offscreen.mixins.json", "offscreen.fabric.mixins.json"],
   "depends": {
     "fabricloader": ">=${fabric_loader_version}",
-    "minecraft": "~${minecraft_version}",
+    "minecraft": "${minecraft_version}",
     "java": ">=${java_version}",
     "fabric-api": "*"
   },
