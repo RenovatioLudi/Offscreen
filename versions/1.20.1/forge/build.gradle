@@ -43,6 +43,19 @@ jar {
     manifest.attributes(MixinConfigs: "${mod_id}.mixins.json")
 }
 
+// The mixin processor lists classes in the order the file system gave it the sources. Sorted, every machine builds
+// the same jar.
+tasks.named('compileJava') {
+    def refmap = layout.buildDirectory.file("mixin/${mod_id}.refmap.json")
+    doLast {
+        def sorted
+        sorted = { v -> v instanceof Map ? new TreeMap(v.collectEntries { k, x -> [k, sorted(x)] }) : v }
+        def file = refmap.get().asFile
+        def json = groovy.json.JsonOutput.toJson(sorted(new groovy.json.JsonSlurper().parse(file)))
+        file.text = groovy.json.JsonOutput.prettyPrint(json)
+    }
+}
+
 dependencies {
     annotationProcessor 'org.spongepowered:mixin:0.8.5:processor'
     // MixinExtras is part of Fabric Loader and NeoForge, but not of Forge 1.20.1, so it goes inside the jar
