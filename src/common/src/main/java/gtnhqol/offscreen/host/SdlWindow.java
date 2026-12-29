@@ -10,12 +10,14 @@ import java.nio.IntBuffer;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.function.BooleanSupplier;
+import net.minecraft.client.Minecraft;
 //#if 26.3
 import net.minecraft.client.input.InputQuirks;
 //#endif
 import org.lwjgl.sdl.SDLError;
 import org.lwjgl.sdl.SDLEvents;
 import org.lwjgl.sdl.SDLKeyboard;
+import org.lwjgl.sdl.SDLMouse;
 import org.lwjgl.sdl.SDLVideo;
 import org.lwjgl.sdl.SDL_Event;
 import org.lwjgl.sdl.SDL_KeyboardEvent;
@@ -77,9 +79,24 @@ public final class SdlWindow implements NativeWindow {
         if (handle == 0L && event.type() >= SDLEvents.SDL_EVENT_WINDOW_FIRST
                 && event.type() <= SDLEvents.SDL_EVENT_WINDOW_LAST) return true;
         SdlWindow window = OPEN.get(handle);
-        if (window == null) return false;
+        if (window == null) {
+            if (event.type() == SDLEvents.SDL_EVENT_WINDOW_FOCUS_GAINED) recentreHeldMouse(handle);
+            return false;
+        }
         window.dispatch(event);
         return true;
+    }
+
+    /**
+     * SDL keeps one mouse position for all windows and leaves it alone while the game holds the mouse. A position from
+     * another window can lie outside the game window, and SDL then answers the next click by giving up the mouse focus:
+     * the game gets no more clicks or movement until a screen opens. Moving the position back inside prevents that.
+     */
+    private static void recentreHeldMouse(long handle) {
+        Minecraft minecraft = Minecraft.getInstance();
+        if (handle != Game.currentHandle() || !minecraft.mouseHandler.isMouseGrabbed()) return;
+        SDLMouse.SDL_WarpMouseInWindow(handle,
+                minecraft.getWindow().getScreenWidth() / 2f, minecraft.getWindow().getScreenHeight() / 2f);
     }
 
     private void dispatch(SDL_Event event) {
