@@ -1,8 +1,8 @@
 # Offscreen
 
 Puts any screen in its own window. This is a client-side port of
-[Offscreen](https://github.com/GTNewHorizons/Offscreen) by sbancuz, made for GT New Horizons, to Minecraft 1.20.1
-(Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge, Fabric). Not affiliated with the GTNH team.
+Offscreen by sbancuz to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge,
+Fabric).
 
 The Fabric jars need Fabric API.
 
@@ -47,4 +47,6 @@ screens. Its `open` call refuses the player inventory, as in the original.
 The script runs Gradle offline, so on a machine that has never built a version, first run
 `python3 tools/sync.py 26.2` and then `./gradlew build` in `Versions/26.2`.
 
-License: MIT.
+## Credits and license
+This is a port of [Offscreen](https://github.com/GTNewHorizons/Offscreen) by sbancuz, made for GT New Horizons.
+Not affiliated with sbancuz or the GTNH team. License: MIT.

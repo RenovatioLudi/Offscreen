@@ -10,7 +10,7 @@ version="${mod_version}"
 displayName="${mod_name}"
 authors="${mod_authors}"
 description='''
-A client-side quality of life mod ported from GT New Horizons.
+A client-side port of Offscreen by sbancuz.
 '''
 
 [[dependencies.${mod_id}]]
