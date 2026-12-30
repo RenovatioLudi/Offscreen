@@ -1,5 +1,7 @@
 # Offscreen
 
+[![CurseForge downloads](https://cf.way2muchnoise.eu/1899396.svg)](https://www.curseforge.com/minecraft/mc-mods/offscreen-modern)
+
 Puts any screen in its own window. This is a client-side port of
 Offscreen by sbancuz to Minecraft 1.20.1 (Forge, Fabric) and 1.21.1, 26.1.2, 26.2, 26.3 and 26.4 (NeoForge,
 Fabric).
