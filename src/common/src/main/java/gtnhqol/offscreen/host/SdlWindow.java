@@ -91,10 +91,12 @@ public final class SdlWindow implements NativeWindow {
      * SDL keeps one mouse position for all windows and leaves it alone while the game holds the mouse. A position from
      * another window can lie outside the game window, and SDL then answers the next click by giving up the mouse focus:
      * the game gets no more clicks or movement until a screen opens. Moving the position back inside prevents that.
+     * Not on Wayland: there the move itself leaves clicks dead until the mouse moves, and the lost click does not happen.
      */
     private static void recentreHeldMouse(long handle) {
         Minecraft minecraft = Minecraft.getInstance();
         if (handle != Game.currentHandle() || !minecraft.mouseHandler.isMouseGrabbed()) return;
+        if ("wayland".equals(SDLVideo.SDL_GetCurrentVideoDriver())) return;
         SDLMouse.SDL_WarpMouseInWindow(handle,
                 minecraft.getWindow().getScreenWidth() / 2f, minecraft.getWindow().getScreenHeight() / 2f);
     }
